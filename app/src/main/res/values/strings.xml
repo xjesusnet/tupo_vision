@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Tupo Xvision</string>
-    <string name="standby_service_label">IXI-OVERLAP standby</string>
-    <string name="conversation_notification_title">IXI-OVERLAP is running</string>
+    <string name="standby_service_label">Tupo Xvision standby</string>
+    <string name="conversation_notification_title">Tupo Xvision is running</string>
     <string name="sec_preview">1. Gemini Live app + video preview</string>
     <string name="sec_conversation">2. Conversation (Gemini Live API / ChatGPT)</string>
     <string name="sec_glasses">3. Glasses</string>
@@ -45,4 +45,7 @@
     <string name="photo_frame_sub">ChatGPT mode only. Sharper for small text, but slower.</string>
     <string name="speech_language">Speech language</string>
     <string name="wake_word">Wake word (optional)</string>
+    <string name="launch_assistant">Launch assistant</string>
+    <string name="assistant_to_launch">Assistant to launch from preview mode</string>
+    <string name="stop_video_big">Stop video</string>
 </resources>
