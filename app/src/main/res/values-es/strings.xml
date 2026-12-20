@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Tupo Xvision</string>
+    <string name="sec_preview">1. App Gemini Live + vista previa de vídeo</string>
+    <string name="sec_conversation">2. Conversación (Gemini Live API / ChatGPT)</string>
+    <string name="sec_glasses">3. Gafas</string>
+    <string name="sec_assistant">4. Asistente</string>
+    <string name="sec_settings">Ajustes</string>
+    <string name="sec_log">Registro</string>
+    <string name="preview_desc">Sin clave API. Muestra la cámara de las gafas a pantalla completa en este móvil. Después abre Gemini Live y toca + \u2192 Compartir pantalla con Live \u2192 Permitir: Gemini verá lo que ven tus gafas. Mantén la pantalla encendida y desbloqueada.</string>
+    <string name="open_preview">Abrir vista previa de vídeo</string>
+    <string name="stop_after">Parar la captura automáticamente tras:</string>
+    <string name="never">Nunca</string>
+    <string name="conv_desc">Conversación manos libres en esta app, con tu clave API de Gemini o tu plan ChatGPT. El asistente te escucha y ve la cámara de las gafas.</string>
+    <string name="start_conv">Iniciar conversación</string>
+    <string name="stop_conv">Parar conversación</string>
+    <string name="glasses_camera">Cámara de las gafas</string>
+    <string name="glasses_camera_sub">Activada por defecto. Desactívala para seguir solo con voz.</string>
+    <string name="waiting_video">Esperando vídeo de las gafas…</string>
+    <string name="auto_stop_in">Parada automática en</string>
+    <string name="no_auto_stop">Sin parada automática</string>
+    <string name="stop_video">Parar vídeo</string>
+    <string name="dismiss">Descartar</string>
+    <string name="copy_log">Copiar registro</string>
+    <string name="grant_permissions">Conceder permisos</string>
+    <string name="link_glasses">Vincular gafas mediante Meta AI</string>
+    <string name="unlink">Desvincular</string>
+    <string name="open_meta_play">Abrir Meta AI en Google Play</string>
+    <string name="live_voice">Voz en vivo (Gemini Live)</string>
+    <string name="interpreter">Modo intérprete</string>
+    <string name="interpreter_sub">La interpretación bidireccional usa el micrófono y altavoz del móvil.</string>
+    <string name="allow_calling">Permitir llamadas de voz</string>
+    <string name="allow_location">Permitir ubicación para búsqueda cercana</string>
+    <string name="delete_key">Borrar clave</string>
+    <string name="save_key">Guardar clave</string>
+    <string name="key_hint">Clave de aistudio.google.com</string>
+    <string name="continue_chatgpt">Continuar con ChatGPT</string>
+    <string name="sign_out">Cerrar sesión</string>
+    <string name="standby">Espera (experimental)</string>
+    <string name="grant_notif">Conceder acceso a notificaciones</string>
+    <string name="interrupt_voice">Interrumpir con la voz</string>
+    <string name="photo_frame">Foto en vez de fotograma de vídeo</string>
+    <string name="photo_frame_sub">Solo modo ChatGPT. Más nítido para texto pequeño, pero más lento.</string>
+    <string name="speech_language">Idioma de voz</string>
+    <string name="wake_word">Palabra de activación (opcional)</string>
+</resources>
