@@ -52,4 +52,5 @@
     <string name="start_stream">Iniciar stream</string>
     <string name="stop_stream">Parar stream</string>
     <string name="dev_tutorial">Tutorial modo desarrollador (vídeo)</string>
+    <string name="copy_stream_url">Copiar</string>
 </resources>
