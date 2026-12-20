@@ -112,10 +112,20 @@ class MainActivity : ComponentActivity() {
         }
       }
 
+  private var autoPreviewArmed = true
+
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
-    handleAutostart(intent)
+    if (intent.getStringExtra("autostart") != null) handleAutostart(intent)
+    else if (Engine.state.value.startInPreview && !Engine.state.value.running) {
+      Engine.startPreview(::requestWearablesPermission)
+    }
+  }
+
+  override fun onStop() {
+    super.onStop()
+    if (!Engine.state.value.running) autoPreviewArmed = true
   }
 
   // GlassTap (or MacroDroid) can open us with autostart=preview or autostart=live
@@ -163,6 +173,11 @@ onPreview = { Engine.startPreview(::requestWearablesPermission) },
 
   override fun onResume() {
     super.onResume()
+    if (autoPreviewArmed && Engine.state.value.startInPreview && !Engine.state.value.running &&
+        intent?.getStringExtra("autostart") == null) {
+      autoPreviewArmed = false
+      Engine.startPreview(::requestWearablesPermission)
+    }
     Engine.setVisibleActivity(this)
     Engine.refreshEnvironment()
   }

@@ -686,12 +686,23 @@ object Engine {
       requestPermission: (suspend (Permission) -> PermissionStatus)?,
   ): Boolean {
     var granted = false
+    // After a force-stop the SDK may need a moment to report registration/permission.
+    repeat(10) {
+      if (_state.value.registered) return@repeat
+      delay(500)
+    }
     Wearables.checkPermissionStatus(Permission.CAMERA)
         .onSuccess { status ->
           granted = status == PermissionStatus.Granted
           if (requestPermission == null) log("Gesture: Meta AI reports camera access as $status")
         }
         .onFailure { error, _ -> log("Camera permission check: ${error.description}") }
+    if (!granted) {
+      delay(1000)
+      Wearables.checkPermissionStatus(Permission.CAMERA)
+          .onSuccess { status -> granted = status == PermissionStatus.Granted }
+    }
+    if (!granted) log("Camera access not standing; requesting it (pick Always allow in Meta AI)")
     return granted || requestPermission?.invoke(Permission.CAMERA) == PermissionStatus.Granted
   }
 
