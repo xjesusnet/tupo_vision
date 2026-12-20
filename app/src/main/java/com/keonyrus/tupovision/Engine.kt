@@ -82,6 +82,9 @@ data class UiState(
     val loginInProgress: Boolean = false,
     val running: Boolean = false,
     val previewOnly: Boolean = false,
+    val previewMinutes: Int = 10,
+    val previewEndsAt: Long = 0,
+    val autoGemini: Boolean = true,
     val phase: Phase = Phase.IDLE,
     val sessionState: String = "—",
     val streamState: String = "—",
@@ -192,6 +195,8 @@ object Engine {
           interpreterSecondLanguage =
               prefs.getString("interpreter_second_language", null) ?: it.interpreterSecondLanguage,
           liveMode = prefs.getBoolean("live_mode", false),
+          previewMinutes = prefs.getInt("preview_minutes", 10),
+          autoGemini = prefs.getBoolean("auto_gemini", true),
           bargeIn = prefs.getBoolean("barge_in", true),
           triggerPackage =
               prefs.getString("trigger_package", null) ?: MediaWatch.DEFAULT_TRIGGER,
@@ -516,9 +521,39 @@ object Engine {
    * which needs the activity, so the screen passes it in. A start from a gesture has no screen
    * and passes null; camera access must already have been granted then.
    */
+  fun setPreviewMinutes(minutes: Int) {
+    prefs().edit().putInt("preview_minutes", minutes).apply()
+    update { it.copy(previewMinutes = minutes) }
+  }
+
+  fun setAutoGemini(on: Boolean) {
+    prefs().edit().putBoolean("auto_gemini", on).apply()
+    update { it.copy(autoGemini = on) }
+  }
+
+  private var previewTimerJob: Job? = null
+
   fun startPreview(requestPermission: (suspend (Permission) -> PermissionStatus)?) {
-    update { it.copy(previewOnly = true, cameraEnabled = true) }
+    val minutes = _state.value.previewMinutes
+    update {
+      it.copy(
+          previewOnly = true,
+          cameraEnabled = true,
+          previewEndsAt = if (minutes > 0) System.currentTimeMillis() + minutes * 60_000L else 0,
+      )
+    }
     start(requestPermission)
+    previewTimerJob?.cancel()
+    if (minutes > 0) {
+      log("Preview auto-stop in $minutes min")
+      previewTimerJob = scope.launch {
+        delay(minutes * 60_000L)
+        if (_state.value.previewOnly && _state.value.running) {
+          log("Preview timer finished: stopping capture")
+          stop()
+        }
+      }
+    }
   }
 
   fun start(requestPermission: (suspend (Permission) -> PermissionStatus)?) {
@@ -753,6 +788,8 @@ object Engine {
   }
 
   private fun shutdown() {
+    previewTimerJob?.cancel()
+    previewTimerJob = null
     voiceActive = false
     turnJob?.cancel()
     turnJob = null
@@ -784,6 +821,7 @@ object Engine {
       it.copy(
           running = false,
             previewOnly = false,
+          previewEndsAt = 0,
           phase = Phase.IDLE,
           partial = "",
           sessionState = "—",
