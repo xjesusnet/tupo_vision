@@ -5,7 +5,7 @@
     <string name="sec_conversation">2. Conversación (Gemini Live API / ChatGPT)</string>
     <string name="sec_glasses">3. Gafas</string>
     <string name="sec_assistant">4. Asistente</string>
-    <string name="sec_settings">Ajustes</string>
+    <string name="sec_settings">Ajustes avanzados</string>
     <string name="sec_log">Registro</string>
     <string name="preview_desc">Sin clave API. Muestra la cámara de las gafas a pantalla completa en este móvil. Después abre Gemini Live y toca + \u2192 Compartir pantalla con Live \u2192 Permitir: Gemini verá lo que ven tus gafas. Mantén la pantalla encendida y desbloqueada.</string>
     <string name="open_preview">Abrir vista previa de vídeo</string>
@@ -46,4 +46,4 @@
     <string name="launch_assistant">Lanzar asistente</string>
     <string name="assistant_to_launch">Asistente a lanzar desde modo preview</string>
     <string name="stop_video_big">Parar vídeo</string>
-    <string name="start_preview">Entrar directo a la vista previa al abrir</string> <string name="start_preview_sub">Al abrir la app entra directamente al vídeo de las gafas.</string> <string name="stop_on_leave">Apagar la retransmisión al cerrar Gemini Live</string> <string name="stop_on_leave_sub">Vigila Gemini Live durante la vista previa y apaga la cámara de las gafas unos segundos después de cerrar Live, para ahorrar batería.</string> </resources>
+    <string name="start_preview">Entrar directo a la vista previa al abrir</string> <string name="start_preview_sub">Al abrir la app entra directamente al vídeo de las gafas.</string> <string name="stop_on_leave">Apagar la retransmisión al cerrar Gemini Live</string> <string name="stop_on_leave_sub">Vigila Gemini Live durante la vista previa y apaga la cámara de las gafas unos segundos después de cerrar Live, para ahorrar batería.</string> <string name="settings_title">Ajustes</string><string name="back">Volver</string><string name="group_common">Común: gafas</string><string name="group_live_app">Para la app Gemini Live</string><string name="group_live_app_note">Las opciones de vista previa (asistente a lanzar, parada automática, entrar directo) están en la pantalla principal, apartado 1.</string><string name="group_api">Para la API de Gemini</string><string name="group_chatgpt">Para ChatGPT</string><string name="finish_steps">Termina primero la configuración en Ajustes (ruedecilla arriba): permisos, vincular las gafas y tu clave API de Gemini o sesión de ChatGPT.</string></resources>
