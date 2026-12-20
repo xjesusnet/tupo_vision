@@ -48,4 +48,4 @@
     <string name="launch_assistant">Launch assistant</string>
     <string name="assistant_to_launch">Assistant to launch from preview mode</string>
     <string name="stop_video_big">Stop video</string>
-</resources>
+    <string name="start_preview">Open video preview on launch</string>     <string name="start_preview_sub">Goes straight to the glasses video when the app opens.</string>     <string name="stop_on_leave">Stop streaming when Gemini Live closes</string>     <string name="stop_on_leave_sub">Watches for Gemini Live while previewing and stops the glasses camera a few seconds after Live closes, to save glasses battery.</string> </resources>
