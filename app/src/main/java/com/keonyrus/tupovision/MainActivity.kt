@@ -272,8 +272,24 @@ private fun Screen(
           modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 56.dp),
       )
       val ctx = LocalContext.current
-      if (!fullscreen) Row(
+      if (!fullscreen) Column(
           modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp),
+      ) {
+        val captureOptions = listOf(0.05f, 0.1f, 0.15f, 0.25f, 0.5f, 1f, 2f, 5f, 10f)
+        Text(
+            stringResource(R.string.capture_every) + ": " + "%.2f s".format(state.captureIntervalSec),
+            color = Color.White,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Slider(
+            value = captureOptions.indexOfFirst { it >= state.captureIntervalSec }
+                .coerceAtLeast(0).toFloat(),
+            onValueChange = { Engine.setCaptureIntervalSec(captureOptions[it.toInt()]) },
+            valueRange = 0f..(captureOptions.size - 1).toFloat(),
+            steps = captureOptions.size - 2,
+        )
+      Row(
+          modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         Button(
@@ -297,6 +313,7 @@ private fun Screen(
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
             modifier = Modifier.weight(1f).height(56.dp),
         ) { Text(stringResource(R.string.stop_video_big), color = Color.White, maxLines = 1, fontSize = 13.sp) }
+      }
       }
     }
     return
@@ -373,13 +390,13 @@ private fun Screen(
       ConversationSection(state, onStart, onPreview, onCameraChange)
       StreamingSection(state)
     } else {
-      Text(stringResource(R.string.group_common), style = MaterialTheme.typography.titleMedium)
+      Text(stringResource(R.string.group_common), style = MaterialTheme.typography.headlineSmall)
       GlassesSection(state, onGrantPermissions, onInstallMetaAi, onRegister, onUnregister)
-      Text(stringResource(R.string.group_live_app), style = MaterialTheme.typography.titleMedium)
+      Text(stringResource(R.string.group_live_app), style = MaterialTheme.typography.headlineSmall)
       Text(stringResource(R.string.group_live_app_note), style = MaterialTheme.typography.bodySmall)
-      Text(stringResource(R.string.group_api), style = MaterialTheme.typography.titleMedium)
+      Text(stringResource(R.string.group_api), style = MaterialTheme.typography.headlineSmall)
       AssistantSection(state, onGrantToolPermissions)
-      Text(stringResource(R.string.group_chatgpt), style = MaterialTheme.typography.titleMedium)
+      Text(stringResource(R.string.group_chatgpt), style = MaterialTheme.typography.headlineSmall)
       ChatGptSection(state, onSignIn)
       SettingsSection(state, onNotificationAccess)
       LogSection(state, onCopyLog)
@@ -537,6 +554,7 @@ private fun StreamingSection(state: UiState) {
   var streaming by remember { mutableStateOf(StreamServer.running) }
   Section(stringResource(R.string.sec_streaming)) {
     Text(stringResource(R.string.streaming_desc), style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(R.string.obs_help), style = MaterialTheme.typography.bodySmall)
     Row(verticalAlignment = Alignment.CenterVertically) {
       Text(StreamServer.url(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
       val ctx = LocalContext.current
@@ -790,7 +808,7 @@ private fun ChatGptSection(state: UiState, onSignIn: () -> Unit) {
 
 @Composable
 private fun SettingsSection(state: UiState, onNotificationAccess: () -> Unit) {
-  Section(stringResource(R.string.sec_settings)) {
+  Section(stringResource(R.string.sec_experimental)) {
     Text(
         stringResource(R.string.capture_every) + ": " +
             "%.2f s".format(state.captureIntervalSec),
@@ -805,6 +823,8 @@ private fun SettingsSection(state: UiState, onNotificationAccess: () -> Unit) {
         steps = captureOptions.size - 2,
     )
     Text(stringResource(R.string.capture_every_sub), style = MaterialTheme.typography.bodySmall)
+  }
+  Section(stringResource(R.string.sec_settings)) {
     val ctx = LocalContext.current
     var showImport by remember { mutableStateOf(false) }
     var showConfig by remember { mutableStateOf(false) }
@@ -972,7 +992,7 @@ private fun LogSection(state: UiState, onCopyLog: () -> Unit) {
 private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
   Card(modifier = Modifier.fillMaxWidth()) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-      Text(title, style = MaterialTheme.typography.titleMedium)
+      Text(title, style = MaterialTheme.typography.titleLarge)
       content()
     }
   }
