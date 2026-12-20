@@ -46,4 +46,4 @@
     <string name="launch_assistant">Lanzar asistente</string>
     <string name="assistant_to_launch">Asistente a lanzar desde modo preview</string>
     <string name="stop_video_big">Parar vídeo</string>
-</resources>
+    <string name="start_preview">Entrar directo a la vista previa al abrir</string> <string name="start_preview_sub">Al abrir la app entra directamente al vídeo de las gafas.</string> <string name="stop_on_leave">Apagar la retransmisión al cerrar Gemini Live</string> <string name="stop_on_leave_sub">Vigila Gemini Live durante la vista previa y apaga la cámara de las gafas unos segundos después de cerrar Live, para ahorrar batería.</string> </resources>
