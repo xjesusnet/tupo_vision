@@ -1,4 +1,4 @@
-# Tupo Vision
+# Tupo Xvision
 
 **Your own AI assistant in Ray-Ban Meta glasses.** An open-source Android app that lets the
 glasses talk to ChatGPT or Gemini instead of Meta AI, and lets the model see through the glasses
