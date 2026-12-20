@@ -231,31 +231,38 @@ private fun Screen(
             modifier = Modifier.align(Alignment.Center),
         )
       }
+      val endsAt = state.previewEndsAt
+      Text(
+          if (endsAt > 0) {
+            val left = ((endsAt - System.currentTimeMillis()) / 1000).coerceAtLeast(0)
+            stringResource(R.string.auto_stop_in) + " %d:%02d".format(left / 60, left % 60)
+          } else stringResource(R.string.no_auto_stop),
+          color = Color.White,
+          style = MaterialTheme.typography.bodyMedium,
+          modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
+      )
+      val ctx = LocalContext.current
       Row(
-          modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(16.dp),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically,
+          modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        val endsAt = state.previewEndsAt
-        Text(
-            if (endsAt > 0) {
-              val left = ((endsAt - System.currentTimeMillis()) / 1000).coerceAtLeast(0)
-              stringResource(R.string.auto_stop_in) + " %d:%02d".format(left / 60, left % 60)
-            } else stringResource(R.string.no_auto_stop),
-            color = Color.White,
-        )
-        val ctx = LocalContext.current
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          Button(onClick = {
-            val pkg = state.assistantPkg
-            val launch = ctx.packageManager.getLaunchIntentForPackage(pkg)
-            if (launch != null) ctx.startActivity(launch)
-          }) { Text(stringResource(R.string.launch_assistant)) }
-          Button(
-              onClick = { Engine.stop() },
-              colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
-          ) { Text(stringResource(R.string.stop_video_big), color = Color.White) }
-        }
+        Button(
+            onClick = {
+              val pkg = state.assistantPkg
+              val target =
+                  if (pkg == "com.google.android.googlequicksearchbox")
+                      "com.google.android.apps.bard"
+                  else pkg
+              val launch = ctx.packageManager.getLaunchIntentForPackage(target)
+              if (launch != null) ctx.startActivity(launch)
+            },
+            modifier = Modifier.weight(1f).height(56.dp),
+        ) { Text(stringResource(R.string.launch_assistant), maxLines = 1) }
+        Button(
+            onClick = { Engine.stop() },
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
+            modifier = Modifier.weight(1f).height(56.dp),
+        ) { Text(stringResource(R.string.stop_video_big), color = Color.White, maxLines = 1) }
       }
     }
     return
@@ -391,10 +398,16 @@ private fun AssistantPicker(state: UiState) {
   val ctx = LocalContext.current
   val assistants = remember {
     val intent = Intent(Intent.ACTION_ASSIST)
-    ctx.packageManager.queryIntentActivities(intent, 0)
-        .map { it.activityInfo.packageName to it.loadLabel(ctx.packageManager).toString() }
-        .distinctBy { it.first }
-        .sortedBy { it.second.lowercase() }
+    val found =
+        ctx.packageManager.queryIntentActivities(intent, 0)
+            .map { it.activityInfo.packageName to it.loadLabel(ctx.packageManager).toString() }
+            .distinctBy { it.first }
+            .sortedBy { it.second.lowercase() }
+    val gemini =
+        if (ctx.packageManager.getLaunchIntentForPackage("com.google.android.apps.bard") != null)
+            listOf("com.google.android.apps.bard" to "Gemini")
+        else emptyList()
+    gemini + found.filter { it.first != "com.google.android.apps.bard" }
   }
   var expanded by remember { mutableStateOf(false) }
   val selected = assistants.firstOrNull { it.first == state.assistantPkg }?.second ?: state.assistantPkg

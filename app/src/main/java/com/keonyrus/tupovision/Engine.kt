@@ -85,7 +85,7 @@ data class UiState(
     val previewMinutes: Int = 2,
     val previewEndsAt: Long = 0,
     val autoGemini: Boolean = true,
-    val assistantPkg: String = "com.google.android.googlequicksearchbox",
+    val assistantPkg: String = "com.google.android.apps.bard",
     val phase: Phase = Phase.IDLE,
     val sessionState: String = "—",
     val streamState: String = "—",
@@ -198,7 +198,7 @@ object Engine {
           liveMode = prefs.getBoolean("live_mode", false),
           previewMinutes = prefs.getInt("preview_minutes", 2),
           autoGemini = prefs.getBoolean("auto_gemini", true),
-          assistantPkg = prefs.getString("assistant_pkg", null) ?: "com.google.android.googlequicksearchbox",
+          assistantPkg = prefs.getString("assistant_pkg", null) ?: "com.google.android.apps.bard",
           bargeIn = prefs.getBoolean("barge_in", true),
           triggerPackage =
               prefs.getString("trigger_package", null) ?: MediaWatch.DEFAULT_TRIGGER,
