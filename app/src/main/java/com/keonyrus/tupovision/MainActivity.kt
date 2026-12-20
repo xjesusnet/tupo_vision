@@ -29,11 +29,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -43,6 +45,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -241,7 +244,18 @@ private fun Screen(
             } else stringResource(R.string.no_auto_stop),
             color = Color.White,
         )
-        Button(onClick = { Engine.stop() }) { Text(stringResource(R.string.stop_video)) }
+        val ctx = LocalContext.current
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          Button(onClick = {
+            val pkg = state.assistantPkg
+            val launch = ctx.packageManager.getLaunchIntentForPackage(pkg)
+            if (launch != null) ctx.startActivity(launch)
+          }) { Text(stringResource(R.string.launch_assistant)) }
+          Button(
+              onClick = { Engine.stop() },
+              colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
+          ) { Text(stringResource(R.string.stop_video_big), color = Color.White) }
+        }
       }
     }
     return
@@ -294,17 +308,20 @@ private fun ConversationSection(
     ) {
       Text(stringResource(R.string.open_preview))
     }
-    Text(stringResource(R.string.stop_after), style = MaterialTheme.typography.bodySmall)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      listOf(2, 5, 10, 20, 0).forEach { min ->
-        val label = if (min == 0) stringResource(R.string.never) else "$min min"
-        if (state.previewMinutes == min) {
-          Button(onClick = { Engine.setPreviewMinutes(min) }) { Text(label) }
-        } else {
-          OutlinedButton(onClick = { Engine.setPreviewMinutes(min) }) { Text(label) }
-        }
-      }
-    }
+    Text(
+        stringResource(R.string.stop_after) + " " +
+            if (state.previewMinutes == 0) stringResource(R.string.never)
+            else "${state.previewMinutes} min",
+        style = MaterialTheme.typography.bodySmall,
+    )
+    Slider(
+        value = state.previewMinutes.toFloat(),
+        onValueChange = { Engine.setPreviewMinutes(it.toInt()) },
+        valueRange = 0f..60f,
+        steps = 59,
+        enabled = !state.running,
+    )
+    AssistantPicker(state)
   }
   Section(stringResource(R.string.sec_conversation)) {
     Text(stringResource(R.string.conv_desc), style = MaterialTheme.typography.bodySmall)
@@ -365,6 +382,35 @@ private fun ConversationSection(
           "One tap on the temple of the glasses pauses, a second tap resumes.",
           style = MaterialTheme.typography.bodySmall,
       )
+    }
+  }
+}
+
+@Composable
+private fun AssistantPicker(state: UiState) {
+  val ctx = LocalContext.current
+  val assistants = remember {
+    val intent = Intent(Intent.ACTION_ASSIST)
+    ctx.packageManager.queryIntentActivities(intent, 0)
+        .map { it.activityInfo.packageName to it.loadLabel(ctx.packageManager).toString() }
+        .distinctBy { it.first }
+        .sortedBy { it.second.lowercase() }
+  }
+  var expanded by remember { mutableStateOf(false) }
+  val selected = assistants.firstOrNull { it.first == state.assistantPkg }?.second ?: state.assistantPkg
+  Text(stringResource(R.string.assistant_to_launch), style = MaterialTheme.typography.bodySmall)
+  Box {
+    OutlinedButton(onClick = { expanded = true }, enabled = !state.running) { Text(selected) }
+    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+      assistants.forEach { (pkg, label) ->
+        DropdownMenuItem(
+            text = { Text(label) },
+            onClick = {
+              Engine.setAssistantPkg(pkg)
+              expanded = false
+            },
+        )
+      }
     }
   }
 }
