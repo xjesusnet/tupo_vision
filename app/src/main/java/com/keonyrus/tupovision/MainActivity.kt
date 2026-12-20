@@ -131,6 +131,9 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     handleAutostart(intent)
+    if (intent?.getStringExtra("autostart") == null && Engine.state.value.startInPreview) {
+      Engine.startPreview(::requestWearablesPermission)
+    }
     enableEdgeToEdge()
     setContent {
       val state by Engine.state.collectAsStateWithLifecycle()
@@ -329,6 +332,20 @@ private fun ConversationSection(
         enabled = !state.running,
     )
     AssistantPicker(state)
+    SettingSwitch(
+        title = stringResource(R.string.start_preview),
+        subtitle = stringResource(R.string.start_preview_sub),
+        checked = state.startInPreview,
+        enabled = !state.running,
+        onChange = { Engine.setStartInPreview(it) },
+    )
+    SettingSwitch(
+        title = stringResource(R.string.stop_on_leave),
+        subtitle = stringResource(R.string.stop_on_leave_sub),
+        checked = state.stopPreviewOnLeave,
+        enabled = true,
+        onChange = { Engine.setStopPreviewOnLeave(it) },
+    )
   }
   Section(stringResource(R.string.sec_conversation)) {
     Text(stringResource(R.string.conv_desc), style = MaterialTheme.typography.bodySmall)

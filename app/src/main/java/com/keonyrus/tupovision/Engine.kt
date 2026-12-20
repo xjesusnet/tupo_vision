@@ -86,6 +86,8 @@ data class UiState(
     val previewEndsAt: Long = 0,
     val autoGemini: Boolean = true,
     val assistantPkg: String = "com.google.android.apps.bard",
+    val startInPreview: Boolean = false,
+    val stopPreviewOnLeave: Boolean = false,
     val phase: Phase = Phase.IDLE,
     val sessionState: String = "—",
     val streamState: String = "—",
@@ -199,6 +201,8 @@ object Engine {
           previewMinutes = prefs.getInt("preview_minutes", 2),
           autoGemini = prefs.getBoolean("auto_gemini", true),
           assistantPkg = prefs.getString("assistant_pkg", null) ?: "com.google.android.apps.bard",
+          startInPreview = prefs.getBoolean("start_in_preview", false),
+          stopPreviewOnLeave = prefs.getBoolean("stop_preview_on_leave", false),
           bargeIn = prefs.getBoolean("barge_in", true),
           triggerPackage =
               prefs.getString("trigger_package", null) ?: MediaWatch.DEFAULT_TRIGGER,
@@ -528,6 +532,16 @@ object Engine {
     update { it.copy(previewMinutes = minutes) }
   }
 
+  fun setStartInPreview(on: Boolean) {
+    prefs().edit().putBoolean("start_in_preview", on).apply()
+    update { it.copy(startInPreview = on) }
+  }
+
+  fun setStopPreviewOnLeave(on: Boolean) {
+    prefs().edit().putBoolean("stop_preview_on_leave", on).apply()
+    update { it.copy(stopPreviewOnLeave = on) }
+  }
+
   fun setAssistantPkg(pkg: String) {
     prefs().edit().putString("assistant_pkg", pkg).apply()
     update { it.copy(assistantPkg = pkg) }
@@ -539,6 +553,7 @@ object Engine {
   }
 
   private var previewTimerJob: Job? = null
+  private var liveWatchJob: Job? = null
 
   fun startPreview(requestPermission: (suspend (Permission) -> PermissionStatus)?) {
     val minutes = _state.value.previewMinutes
@@ -551,6 +566,38 @@ object Engine {
     }
     start(requestPermission)
     previewTimerJob?.cancel()
+    liveWatchJob?.cancel()
+    if (_state.value.stopPreviewOnLeave) {
+      liveWatchJob = scope.launch {
+        val audio =
+            app.getSystemService(android.content.Context.AUDIO_SERVICE)
+                as android.media.AudioManager
+        var seenLive = false
+        var goneChecks = 0
+        while (_state.value.previewOnly && _state.value.running) {
+          delay(2000)
+          val recording =
+              audio.activeRecordingConfigurations.any {
+                it.clientAudioSessionId >= 0 &&
+                    it.format.sampleRate > 0 &&
+                    it.clientUid != android.os.Process.myUid()
+              }
+          val liveNow = audio.mode == 7 || audio.mode == android.media.AudioManager.MODE_IN_COMMUNICATION || recording
+          if (liveNow) {
+            if (!seenLive) log("Gemini Live detected; will stop streaming when it closes")
+            seenLive = true
+            goneChecks = 0
+          } else if (seenLive) {
+            goneChecks++
+            if (goneChecks >= 2) {
+              log("Gemini Live closed: stopping capture")
+              stop()
+              break
+            }
+          }
+        }
+      }
+    }
     if (minutes > 0) {
       log("Preview auto-stop in $minutes min")
       previewTimerJob = scope.launch {
@@ -797,6 +844,8 @@ object Engine {
   private fun shutdown() {
     previewTimerJob?.cancel()
     previewTimerJob = null
+    liveWatchJob?.cancel()
+    liveWatchJob = null
     voiceActive = false
     turnJob?.cancel()
     turnJob = null
