@@ -32,7 +32,7 @@ here. Not affiliated with Meta, OpenAI or Google.
 
 ## Install
 
-1. **Download** `tupo-vision.apk` from the [latest release](../../releases/latest) on your phone
+1. **Download** `tupo-xvision.apk` from the [latest release](../../releases/latest) on your phone
    and open it. Android will ask to allow installing from your browser: allow it.
 2. **Turn on Developer Mode in Meta AI.** Put the glasses on so they are connected, then in the
    Meta AI app open **Settings → App info**, tap **App version** five times, switch
@@ -121,10 +121,10 @@ Each release note states the SHA-256 of the APK and which key signed it. Builds 
 project key carry this certificate fingerprint:
 
 ```
-EF:D9:96:B9:3B:08:81:72:AE:8F:F5:14:37:F9:60:FF:DA:E5:51:97:B2:B9:78:47:2C:25:DA:BA:F3:0E:42:AE
+88:AD:3D:7E:96:A9:E6:E3:11:BE:63:6E:9B:B5:8A:93:15:17:E8:0E:22:07:3B:81:28:E5:4A:7A:6C:E9:B0:CC
 ```
 
-Check it with `apksigner verify --print-certs tupo-vision.apk`. Install the app only from this
+Check it with `apksigner verify --print-certs tupo-xvision.apk`. Install the app only from this
 repository's releases.
 
 ## How it works
@@ -163,10 +163,10 @@ Needs JDK 17 and Android SDK 36. GitHub Actions builds every push to `main` and 
 APK as the `latest` release.
 
 The published APK is signed with a private key kept in the repository's Actions secrets
-(`SIGNING_KEYSTORE_B64`, `SIGNING_KEYSTORE_PASSWORD`). A fork has no such secrets, so its builds
-are signed with a throwaway key and cannot be installed over the published app. To give a fork a
-stable key of its own, create a PKCS#12 keystore with the alias `tupovision` and add those two
-secrets.
+(`SIGNING_KEYSTORE_B64`, `SIGNING_KEYSTORE_PASSWORD`, `SIGNING_KEY_ALIAS`). A fork has no such
+secrets, so its builds are signed with a throwaway key and cannot be installed over the published
+app. To give a fork a stable key of its own, create a PKCS#12 keystore and add those three secrets,
+with `SIGNING_KEY_ALIAS` set to the alias inside your keystore.
 
 ## Similar projects
 
