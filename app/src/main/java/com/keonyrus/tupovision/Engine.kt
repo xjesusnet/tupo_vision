@@ -247,6 +247,7 @@ object Engine {
     }
     scope.launch {
       Wearables.registrationState.collect { value ->
+        log("Registration state: $value")
         update {
           it.copy(
               registration = value.toString(),
@@ -256,7 +257,7 @@ object Engine {
       }
     }
     scope.launch {
-      Wearables.devices.collect { devices -> update { it.copy(deviceCount = devices.size) } }
+      Wearables.devices.collect { devices -> log("Devices: ${devices.size}"); update { it.copy(deviceCount = devices.size) } }
     }
     scope.launch {
       selector.activeDeviceFlow().collect { device ->
@@ -582,6 +583,7 @@ object Engine {
   private var liveWatchJob: Job? = null
 
   fun startPreview(requestPermission: (suspend (Permission) -> PermissionStatus)?) {
+    log("startPreview: registered=${_state.value.registered} running=${_state.value.running}")
     val minutes = _state.value.previewMinutes
     update {
       it.copy(
@@ -694,13 +696,13 @@ object Engine {
     Wearables.checkPermissionStatus(Permission.CAMERA)
         .onSuccess { status ->
           granted = status == PermissionStatus.Granted
-          if (requestPermission == null) log("Gesture: Meta AI reports camera access as $status")
+          log("Camera permission check: $status")
         }
         .onFailure { error, _ -> log("Camera permission check: ${error.description}") }
     if (!granted) {
       delay(1000)
       Wearables.checkPermissionStatus(Permission.CAMERA)
-          .onSuccess { status -> granted = status == PermissionStatus.Granted }
+          .onSuccess { status -> granted = status == PermissionStatus.Granted; log("Camera permission recheck: $status") }
     }
     if (!granted) log("Camera access not standing; requesting it (pick Always allow in Meta AI)")
     return granted || requestPermission?.invoke(Permission.CAMERA) == PermissionStatus.Granted

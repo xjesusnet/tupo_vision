@@ -414,7 +414,7 @@ private fun Screen(
       Text(stringResource(R.string.group_chatgpt), style = MaterialTheme.typography.headlineSmall)
       ChatGptSection(state, onSignIn)
       SettingsSection(state, onNotificationAccess)
-      LogSection(state, onCopyLog)
+      DebugSection(state, onCopyLog)
     }
   }
 }
@@ -987,6 +987,35 @@ private fun SettingsSection(state: UiState, onNotificationAccess: () -> Unit) {
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
+  }
+}
+
+@Composable
+private fun DebugSection(state: UiState, onCopyLog: () -> Unit) {
+  val ctx = LocalContext.current
+  var debugOn by remember {
+    mutableStateOf(
+        ctx.getSharedPreferences("debug", android.content.Context.MODE_PRIVATE)
+            .getBoolean("debug_on", false))
+  }
+  Section(stringResource(R.string.sec_debug)) {
+    SettingSwitch(
+        title = stringResource(R.string.debug_mode),
+        subtitle = stringResource(R.string.debug_mode_sub),
+        checked = debugOn,
+        enabled = true,
+        onChange = {
+          debugOn = it
+          ctx.getSharedPreferences("debug", android.content.Context.MODE_PRIVATE)
+              .edit().putBoolean("debug_on", it).apply()
+        },
+    )
+    if (debugOn) {
+      Button(onClick = onCopyLog, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+        Text(stringResource(R.string.copy_debug))
+      }
+      LogSection(state, onCopyLog)
+    }
   }
 }
 
