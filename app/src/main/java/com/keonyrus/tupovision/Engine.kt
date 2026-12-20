@@ -576,13 +576,9 @@ object Engine {
         var goneChecks = 0
         while (_state.value.previewOnly && _state.value.running) {
           delay(2000)
-          val recording =
-              audio.activeRecordingConfigurations.any {
-                it.clientAudioSessionId >= 0 &&
-                    it.format.sampleRate > 0 &&
-                    it.clientUid != android.os.Process.myUid()
-              }
-          val liveNow = audio.mode == 7 || audio.mode == android.media.AudioManager.MODE_IN_COMMUNICATION || recording
+          val liveNow =
+              audio.mode == 7 ||
+                  audio.mode == android.media.AudioManager.MODE_IN_COMMUNICATION
           if (liveNow) {
             if (!seenLive) log("Gemini Live detected; will stop streaming when it closes")
             seenLive = true
