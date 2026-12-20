@@ -88,6 +88,7 @@ data class UiState(
     val assistantPkg: String = "com.google.android.apps.bard",
     val startInPreview: Boolean = false,
     val stopPreviewOnLeave: Boolean = false,
+    val captureIntervalSec: Float = 0.25f,
     val phase: Phase = Phase.IDLE,
     val sessionState: String = "—",
     val streamState: String = "—",
@@ -203,6 +204,7 @@ object Engine {
           assistantPkg = prefs.getString("assistant_pkg", null) ?: "com.google.android.apps.bard",
           startInPreview = prefs.getBoolean("start_in_preview", false),
           stopPreviewOnLeave = prefs.getBoolean("stop_preview_on_leave", false),
+          captureIntervalSec = prefs.getFloat("capture_interval_sec", 0.25f),
           bargeIn = prefs.getBoolean("barge_in", true),
           triggerPackage =
               prefs.getString("trigger_package", null) ?: MediaWatch.DEFAULT_TRIGGER,
@@ -537,6 +539,11 @@ object Engine {
     update { it.copy(startInPreview = on) }
   }
 
+  fun setCaptureIntervalSec(sec: Float) {
+    prefs().edit().putFloat("capture_interval_sec", sec).apply()
+    update { it.copy(captureIntervalSec = sec) }
+  }
+
   fun setStopPreviewOnLeave(on: Boolean) {
     prefs().edit().putBoolean("stop_preview_on_leave", on).apply()
     update { it.copy(stopPreviewOnLeave = on) }
@@ -763,7 +770,7 @@ object Engine {
                       Frames.offer(frame)
                       if (_state.value.previewOnly) {
                         val now = System.currentTimeMillis()
-                        if (now - lastPreviewMs >= 250) {
+                        if (now - lastPreviewMs >= (_state.value.captureIntervalSec * 1000).toLong()) {
                           lastPreviewMs = now
                           Frames.latestJpeg()?.let { jpeg ->
                             Frames.preview(jpeg)?.let { bmp ->
@@ -1403,6 +1410,65 @@ object Engine {
           "available or the requested detail is unclear, say so. Respond only to speech addressed to you."
 
   // ---- plumbing ----
+
+  fun exportConfig(): String {
+    val json = org.json.JSONObject()
+    for ((k, v) in prefs().all) {
+      if (k == GEMINI_KEY) continue
+      json.put(k, v)
+    }
+    return json.toString(2)
+  }
+
+  fun saveConfigFile(): String {
+    val dir = app.getExternalFilesDir(null) ?: app.filesDir
+    val file = java.io.File(dir, "tupo-xvision-config.json")
+    file.writeText(exportConfig())
+    log("Configuration saved to ${file.absolutePath}")
+    return file.absolutePath
+  }
+
+  fun savedConfigText(): String {
+    val dir = app.getExternalFilesDir(null) ?: app.filesDir
+    val file = java.io.File(dir, "tupo-xvision-config.json")
+    return if (file.exists()) file.readText() else exportConfig()
+  }
+
+  fun importConfig(text: String): Boolean {
+    return try {
+      val json = org.json.JSONObject(text)
+      val editor = prefs().edit()
+      val keys = json.keys()
+      while (keys.hasNext()) {
+        val k = keys.next()
+        if (k == GEMINI_KEY) continue
+        when (val v = json.get(k)) {
+          is Boolean -> editor.putBoolean(k, v)
+          is Int -> editor.putInt(k, v)
+          is Long -> editor.putLong(k, v)
+          is Double -> editor.putFloat(k, v.toFloat())
+          is String -> editor.putString(k, v)
+        }
+      }
+      editor.apply()
+      attach(app)
+      log("Configuration imported")
+      true
+    } catch (ex: Exception) {
+      log("Configuration import failed: ${ex.message}")
+      false
+    }
+  }
+
+  fun resetDefaults() {
+    val editor = prefs().edit()
+    for (k in prefs().all.keys) {
+      if (k != GEMINI_KEY) editor.remove(k)
+    }
+    editor.apply()
+    attach(app)
+    log("Configuration reset to defaults")
+  }
 
   private fun prefs(): SharedPreferences = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 

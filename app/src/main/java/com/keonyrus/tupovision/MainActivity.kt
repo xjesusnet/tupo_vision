@@ -13,6 +13,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -213,12 +214,36 @@ private fun Screen(
     onGrantToolPermissions: (Array<String>) -> Unit,
 ) {
   if (state.previewOnly && state.running) {
+    var fullscreen by remember { mutableStateOf(false) }
+    val activity = LocalContext.current as? android.app.Activity
+    DisposableEffect(fullscreen) {
+      val window = activity?.window
+      if (window != null) {
+        val controller =
+            androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+        if (fullscreen) {
+          controller.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+        } else {
+          controller.show(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+        }
+      }
+      onDispose {
+        val window2 = activity?.window
+        if (window2 != null) {
+          androidx.core.view.WindowCompat.getInsetsController(window2, window2.decorView)
+              .show(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+        }
+      }
+    }
     val view = LocalView.current
     DisposableEffect(view) {
       view.keepScreenOn = true
       onDispose { view.keepScreenOn = false }
     }
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(
+        Modifier.fillMaxSize().background(Color.Black)
+            .clickable(enabled = fullscreen) { fullscreen = false }
+    ) {
       val frame = state.frame
       if (frame != null) {
         Image(
@@ -235,7 +260,7 @@ private fun Screen(
         )
       }
       val endsAt = state.previewEndsAt
-      Text(
+      if (!fullscreen) Text(
           if (endsAt > 0) {
             val left = ((endsAt - System.currentTimeMillis()) / 1000).coerceAtLeast(0)
             stringResource(R.string.auto_stop_in) + " %d:%02d".format(left / 60, left % 60)
@@ -245,7 +270,7 @@ private fun Screen(
           modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 56.dp),
       )
       val ctx = LocalContext.current
-      Row(
+      if (!fullscreen) Row(
           modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp),
           horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
@@ -261,6 +286,10 @@ private fun Screen(
             },
             modifier = Modifier.weight(1f).height(56.dp),
         ) { Text(stringResource(R.string.launch_assistant), maxLines = 1) }
+        OutlinedButton(
+            onClick = { fullscreen = true },
+            modifier = Modifier.weight(1f).height(56.dp),
+        ) { Text(stringResource(R.string.fullscreen), color = Color.White, maxLines = 1) }
         Button(
             onClick = { Engine.stop() },
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
@@ -695,6 +724,95 @@ private fun ChatGptSection(state: UiState, onSignIn: () -> Unit) {
 @Composable
 private fun SettingsSection(state: UiState, onNotificationAccess: () -> Unit) {
   Section(stringResource(R.string.sec_settings)) {
+    Text(
+        stringResource(R.string.capture_every) + ": " +
+            "%.2f s".format(state.captureIntervalSec),
+        style = MaterialTheme.typography.bodySmall,
+    )
+    Slider(
+        value = state.captureIntervalSec,
+        onValueChange = { Engine.setCaptureIntervalSec(it) },
+        valueRange = 0.05f..10f,
+        steps = 198,
+    )
+    Text(stringResource(R.string.capture_every_sub), style = MaterialTheme.typography.bodySmall)
+    val ctx = LocalContext.current
+    var showImport by remember { mutableStateOf(false) }
+    var showConfig by remember { mutableStateOf(false) }
+    var importText by remember { mutableStateOf("") }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      OutlinedButton(onClick = { Engine.resetDefaults() }) {
+        Text(stringResource(R.string.reset_defaults))
+      }
+      OutlinedButton(onClick = {
+        Engine.saveConfigFile()
+        android.widget.Toast.makeText(
+                ctx, ctx.getString(R.string.config_saved), android.widget.Toast.LENGTH_LONG)
+            .show()
+      }) { Text(stringResource(R.string.export_config)) }
+      OutlinedButton(onClick = { showConfig = true }) {
+        Text(stringResource(R.string.view_config))
+      }
+      OutlinedButton(onClick = { showImport = true }) {
+        Text(stringResource(R.string.import_config))
+      }
+    }
+    if (showConfig) {
+      val configText = remember { Engine.savedConfigText() }
+      androidx.compose.material3.AlertDialog(
+          onDismissRequest = { showConfig = false },
+          title = { Text(stringResource(R.string.view_config)) },
+          text = {
+            Text(
+                configText,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth().height(300.dp)
+                    .verticalScroll(rememberScrollState()),
+            )
+          },
+          confirmButton = {
+            Button(onClick = {
+              val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+              cm.setPrimaryClip(
+                  android.content.ClipData.newPlainText("Tupo Xvision config", configText))
+              android.widget.Toast.makeText(
+                      ctx, ctx.getString(R.string.config_copied),
+                      android.widget.Toast.LENGTH_SHORT)
+                  .show()
+            }) { Text(stringResource(R.string.copy_btn)) }
+          },
+          dismissButton = {
+            TextButton(onClick = { showConfig = false }) {
+              Text(stringResource(R.string.dismiss))
+            }
+          },
+      )
+    }
+    if (showImport) {
+      androidx.compose.material3.AlertDialog(
+          onDismissRequest = { showImport = false },
+          title = { Text(stringResource(R.string.import_config)) },
+          text = {
+            OutlinedTextField(
+                value = importText,
+                onValueChange = { importText = it },
+                label = { Text(stringResource(R.string.import_hint)) },
+                modifier = Modifier.fillMaxWidth().height(200.dp),
+            )
+          },
+          confirmButton = {
+            Button(onClick = {
+              Engine.importConfig(importText)
+              showImport = false
+            }) { Text(stringResource(R.string.import_btn)) }
+          },
+          dismissButton = {
+            TextButton(onClick = { showImport = false }) {
+              Text(stringResource(R.string.dismiss))
+            }
+          },
+      )
+    }
     Text(
         "Change these while the conversation is stopped; they apply from the next start.",
         style = MaterialTheme.typography.bodySmall,
