@@ -55,7 +55,7 @@
     <string name="stop_stream">Stop stream</string>
     <string name="dev_tutorial">Developer Mode tutorial (video)</string>
     <string name="copy_stream_url">Copy</string>
-    <string name="sec_experimental">Experimental</string>     <string name="obs_help">OBS Studio: first open the URL above (with http://) in the PC browser. In OBS: Sources, +, Media Source, uncheck Local file, paste the URL in Input, leave Input format empty, check Restart playback when source becomes active. If black, try the same URL as a Browser Source. Video only, no audio: add a separate audio capture in OBS.</string> </resources>
+    <string name="sec_experimental">Experimental</string>     <string name="obs_help">OBS Studio: first open the URL above (with http://) in the PC browser. In OBS: Sources, +, Media Source, uncheck Local file, paste the URL in Input, leave Input format empty, check Restart playback when source becomes active. If black, try the same URL as a Browser Source. Video only, no audio: add a separate audio capture in OBS.</string> 
     <string name="sec_debug">Debug</string>
     <string name="debug_mode">Debug mode</string>
     <string name="debug_mode_sub">Show detailed log and copy button</string>
@@ -64,3 +64,4 @@
 
 
 
+</resources>
