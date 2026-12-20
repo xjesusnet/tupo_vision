@@ -598,7 +598,7 @@ private fun SettingsSection(state: UiState, onNotificationAccess: () -> Unit) {
       Text(
           "Android only lets an app see which music app is playing with this access. Tupo " +
               "Vision reads no notifications. If the switch there is greyed out, open " +
-              "Android Settings → Apps → IXI-OVERLAP → ⋮ → Allow restricted settings first.",
+              "Android Settings → Apps → Tupo Xvision → ⋮ → Allow restricted settings first.",
           style = MaterialTheme.typography.bodySmall,
       )
     }
