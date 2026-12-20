@@ -118,7 +118,14 @@ class MainActivity : ComponentActivity() {
   // to go straight into that mode from a glasses tap, no screen taps needed.
   private fun handleAutostart(intent: Intent?) {
     when (intent?.getStringExtra("autostart")) {
-      "preview" -> Engine.startPreview(::requestWearablesPermission)
+      "preview" -> {
+        Engine.startPreview(::requestWearablesPermission)
+        if (Engine.state.value.autoGemini) {
+          window.decorView.postDelayed({
+            runCatching { startActivity(Intent(Intent.ACTION_ASSIST)) }
+          }, 800)
+        }
+      }
       "live" -> Engine.start(::requestWearablesPermission)
     }
   }
@@ -144,7 +151,7 @@ class MainActivity : ComponentActivity() {
                 if (Engine.state.value.autoGemini) {
                   window.decorView.postDelayed({
                     runCatching { startActivity(Intent(Intent.ACTION_ASSIST)) }
-                  }, 2500)
+                  }, 800)
                 }
               },
               onCameraChange = { Engine.setCameraEnabled(it, ::requestWearablesPermission) },
@@ -246,7 +253,7 @@ private fun Screen(
             } else "Sin parada automática",
             color = Color.White,
         )
-        Button(onClick = { Engine.stop() }) { Text("Parar") }
+        Button(onClick = { Engine.stop() }) { Text("Parar vídeo") }
       }
     }
     return
