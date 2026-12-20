@@ -13,6 +13,13 @@ import android.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -32,17 +39,21 @@ import org.json.JSONObject
  *
  * Callbacks arrive on background threads.
  */
-class GeminiLive(
+internal class GeminiLive(
     private val apiKey: String,
+    private val model: String,
     private val instructions: String,
     private val resumeHandle: String?,
     /** False sends only the fields every Live model accepts, as a fallback when setup is refused. */
     private val fullSetup: Boolean,
+    private val silenceDurationMs: Int?,
+    private val tools: LiveTools?,
     /** When false the microphone is silenced while the model speaks, for setups with echo. */
     private val bargeIn: Boolean,
     private val inputDevice: AudioDeviceInfo?,
     private val callAudio: Boolean,
     private val frameSource: () -> ByteArray?,
+    private val cameraEnabled: () -> Boolean,
     private val events: Events,
 ) {
   interface Events {
@@ -68,7 +79,6 @@ class GeminiLive(
   }
 
   companion object {
-    const val MODEL = "gemini-3.8-live"
     private const val URL =
         "wss://generativelanguage.googleapis.com/ws/" +
             "google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
@@ -100,6 +110,9 @@ class GeminiLive(
   @Volatile private var playbackEpoch = 0
 
   private val threads = CopyOnWriteArrayList<Thread>()
+  private val toolScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+  private val toolJobs = mutableMapOf<String, Job>()
+  private val handledToolCalls = mutableSetOf<String>()
 
   fun start() {
     val request = Request.Builder().url("$URL?key=$apiKey").build()
@@ -113,6 +126,7 @@ class GeminiLive(
   fun stop() {
     if (stopped) return
     stopped = true
+    toolScope.cancel()
     closedReported = true
     ready = false
     runCatching { socket?.close(1000, "bye") }
@@ -177,6 +191,7 @@ class GeminiLive(
     val wasReady = ready
     ready = false
     stopped = true
+    toolScope.cancel()
     voiceQueue.clear()
     threads.forEach { it.interrupt() }
     events.onClosed(reason, wasReady)
@@ -185,7 +200,7 @@ class GeminiLive(
   private fun setupMessage(): String {
     val setup =
         JSONObject()
-            .put("model", "models/$MODEL")
+            .put("model", "models/$model")
             .put(
                 "generationConfig",
                 JSONObject().put("responseModalities", JSONArray().put("AUDIO")),
@@ -194,7 +209,17 @@ class GeminiLive(
                 "systemInstruction",
                 JSONObject().put("parts", JSONArray().put(JSONObject().put("text", instructions))),
             )
+    if (silenceDurationMs != null) {
+      setup.put(
+          "realtimeInputConfig",
+          JSONObject().put(
+              "automaticActivityDetection",
+              JSONObject().put("silenceDurationMs", silenceDurationMs),
+          ),
+      )
+    }
     if (fullSetup) {
+      if (tools != null) setup.put("tools", LiveTools.declarations())
       setup
           .put("inputAudioTranscription", JSONObject())
           .put("outputAudioTranscription", JSONObject())
@@ -230,6 +255,42 @@ class GeminiLive(
       val said = content.optJSONObject("outputTranscription")?.optString("text")
       if (!said.isNullOrEmpty()) events.onModelText(said)
       if (content.optBoolean("turnComplete")) events.onTurnComplete()
+    }
+    val calls = message.optJSONObject("toolCall")?.optJSONArray("functionCalls")
+    if (calls != null) {
+      toolScope.launch {
+        for (i in 0 until calls.length()) {
+          val call = calls.optJSONObject(i) ?: continue
+          val id = call.optString("id")
+          val name = call.optString("name")
+          if (id.isBlank() || name.isBlank() || !handledToolCalls.add(id)) continue
+          toolJobs[id] = launch {
+            try {
+              val response = try {
+                tools?.execute(name, call.optJSONObject("args") ?: JSONObject())
+                    ?: ToolResult.Failure("Tools are unavailable in this session.").toJson()
+              } catch (e: CancellationException) {
+                throw e
+              } catch (_: Exception) {
+                ToolResult.Failure("The phone could not complete the request.").toJson()
+              }
+              if (!stopped) {
+                val reply = JSONObject().put("id", id).put("name", name).put("response", response)
+                socket?.send(JSONObject().put("toolResponse", JSONObject()
+                    .put("functionResponses", JSONArray().put(reply))).toString())
+              }
+            } finally {
+              toolJobs.remove(id)
+            }
+          }
+        }
+      }
+    }
+    val canceled = message.optJSONObject("toolCallCancellation")?.optJSONArray("ids")
+    if (canceled != null) {
+      toolScope.launch {
+        for (i in 0 until canceled.length()) toolJobs[canceled.optString(i)]?.cancel()
+      }
     }
     val resumption = message.optJSONObject("sessionResumptionUpdate")
     if (resumption != null) {
@@ -393,7 +454,7 @@ class GeminiLive(
     var misses = 0
     while (!stopped) {
       Thread.sleep(FRAME_INTERVAL_MS)
-      if (!ready) continue
+      if (!ready || !cameraEnabled()) continue
       // Nothing new from the glasses, nothing to send.
       val current = Frames.count
       if (current == lastFrame) {
@@ -410,7 +471,9 @@ class GeminiLive(
         continue
       }
       lastFrame = current
-      socket?.send(head + Base64.encodeToString(jpeg, Base64.NO_WRAP) + "\"}}}")
+      val message = head + Base64.encodeToString(jpeg, Base64.NO_WRAP) + "\"}}}"
+      if (!cameraEnabled()) continue
+      socket?.send(message)
       if (sent % PREVIEW_EVERY == 0) events.onFrameSent(jpeg)
       sent += 1
     }
