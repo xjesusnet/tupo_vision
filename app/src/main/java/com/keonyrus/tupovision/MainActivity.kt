@@ -223,7 +223,7 @@ private fun Screen(
         )
       } else {
         Text(
-            "Waiting for glasses video… (${state.streamState})",
+            stringResource(R.string.waiting_video) + " (${state.streamState})",
             color = Color.White,
             modifier = Modifier.align(Alignment.Center),
         )
@@ -237,11 +237,11 @@ private fun Screen(
         Text(
             if (endsAt > 0) {
               val left = ((endsAt - System.currentTimeMillis()) / 1000).coerceAtLeast(0)
-              "Auto-stop in %d:%02d".format(left / 60, left % 60)
-            } else "No auto-stop",
+              stringResource(R.string.auto_stop_in) + " %d:%02d".format(left / 60, left % 60)
+            } else stringResource(R.string.no_auto_stop),
             color = Color.White,
         )
-        Button(onClick = { Engine.stop() }) { Text("Stop video") }
+        Button(onClick = { Engine.stop() }) { Text(stringResource(R.string.stop_video)) }
       }
     }
     return
@@ -262,7 +262,7 @@ private fun Screen(
       Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
           Text(error, color = Warning)
-          TextButton(onClick = { Engine.clearError() }) { Text("Dismiss") }
+          TextButton(onClick = { Engine.clearError() }) { Text(stringResource(R.string.dismiss)) }
         }
       }
     }
@@ -285,25 +285,19 @@ private fun ConversationSection(
 ) {
   val assistantReady = if (state.liveMode) state.geminiKeySet else state.signedIn
   val ready = assistantReady && state.registered && state.permissionsGranted
-  Section("1. Gemini Live app + video preview") {
-    Text(
-        "No API key needed. Shows the glasses camera fullscreen on this phone. " +
-            "Then open Gemini Live yourself and tap + \u2192 Share screen with Live " +
-            "\u2192 Allow: Gemini will see what your glasses see. " +
-            "Keep the screen on and unlocked.",
-        style = MaterialTheme.typography.bodySmall,
-    )
+  Section(stringResource(R.string.sec_preview)) {
+    Text(stringResource(R.string.preview_desc), style = MaterialTheme.typography.bodySmall)
     Button(
         onClick = onPreview,
         enabled = !state.running && state.registered && state.permissionsGranted,
         modifier = Modifier.fillMaxWidth().height(64.dp),
     ) {
-      Text("Open video preview")
+      Text(stringResource(R.string.open_preview))
     }
-    Text("Stop capture automatically after:", style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(R.string.stop_after), style = MaterialTheme.typography.bodySmall)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       listOf(2, 5, 10, 20, 0).forEach { min ->
-        val label = if (min == 0) "Never" else "$min min"
+        val label = if (min == 0) stringResource(R.string.never) else "$min min"
         if (state.previewMinutes == min) {
           Button(onClick = { Engine.setPreviewMinutes(min) }) { Text(label) }
         } else {
@@ -312,22 +306,18 @@ private fun ConversationSection(
       }
     }
   }
-  Section("2. Conversation (Gemini Live API / ChatGPT)") {
-    Text(
-        "Hands-free conversation in this app, using your Gemini API key or " +
-            "your ChatGPT plan. The assistant hears you and sees the glasses camera.",
-        style = MaterialTheme.typography.bodySmall,
-    )
+  Section(stringResource(R.string.sec_conversation)) {
+    Text(stringResource(R.string.conv_desc), style = MaterialTheme.typography.bodySmall)
     OutlinedButton(
         onClick = { if (state.running) Engine.stop() else onStart() },
         enabled = state.running || ready,
         modifier = Modifier.fillMaxWidth().height(56.dp),
     ) {
-      Text(if (state.running) "Stop conversation" else "Start conversation")
+      Text(stringResource(if (state.running) R.string.stop_conv else R.string.start_conv))
     }
     SettingSwitch(
-        title = "Glasses camera",
-        subtitle = "On by default. Turn off to continue with voice only.",
+        title = stringResource(R.string.glasses_camera),
+        subtitle = stringResource(R.string.glasses_camera_sub),
         checked = state.cameraEnabled,
         enabled = !state.running || state.sessionState != "—",
         onChange = onCameraChange,
@@ -387,14 +377,14 @@ private fun GlassesSection(
     onRegister: () -> Unit,
     onUnregister: () -> Unit,
 ) {
-  Section("3. Glasses") {
+  Section(stringResource(R.string.sec_glasses)) {
     StatusLine(state.permissionsGranted, "Permissions: Bluetooth and microphone")
     if (!state.permissionsGranted) {
-      OutlinedButton(onClick = onGrantPermissions) { Text("Grant permissions") }
+      OutlinedButton(onClick = onGrantPermissions) { Text(stringResource(R.string.grant_permissions)) }
     }
     StatusLine(state.metaInstalled, "Meta AI app installed")
     if (!state.metaInstalled) {
-      OutlinedButton(onClick = onInstallMetaAi) { Text("Open Meta AI in Google Play") }
+      OutlinedButton(onClick = onInstallMetaAi) { Text(stringResource(R.string.open_meta_play)) }
     }
     Text(
         "Turn on Developer Mode in Meta AI first, with the glasses on and connected: " +
@@ -407,10 +397,10 @@ private fun GlassesSection(
     StatusLine(state.registered, "App linked to the glasses (${state.registration})")
     if (state.registered) {
       StatusLine(state.hasActiveDevice, "Glasses connected (devices: ${state.deviceCount})")
-      TextButton(onClick = onUnregister) { Text("Unlink") }
+      TextButton(onClick = onUnregister) { Text(stringResource(R.string.unlink)) }
     } else {
       OutlinedButton(onClick = onRegister, enabled = state.permissionsGranted) {
-        Text("Link glasses through Meta AI")
+        Text(stringResource(R.string.link_glasses))
       }
     }
   }
@@ -418,9 +408,9 @@ private fun GlassesSection(
 
 @Composable
 private fun AssistantSection(state: UiState, onGrantToolPermissions: (Array<String>) -> Unit) {
-  Section("4. Assistant") {
+  Section(stringResource(R.string.sec_assistant)) {
     SettingSwitch(
-        title = "Live voice (Gemini Live)",
+        title = stringResource(R.string.live_voice),
         subtitle =
             "Talk with Gemini in real time. It sees what the glasses see when the camera is on. " +
                 "Needs a Gemini API key. Off: GPT on your ChatGPT plan.",
@@ -452,18 +442,18 @@ private fun AssistantSection(state: UiState, onGrantToolPermissions: (Array<Stri
             onClick = {
               onGrantToolPermissions(arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE))
             },
-        ) { Text("Allow voice calling") }
+        ) { Text(stringResource(R.string.allow_calling)) }
         OutlinedButton(
             onClick = {
               onGrantToolPermissions(arrayOf(
                   Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION,
               ))
             },
-        ) { Text("Allow location for nearby search") }
+        ) { Text(stringResource(R.string.allow_location)) }
       }
       StatusLine(state.geminiKeySet, "Gemini API key saved on this phone")
       if (state.geminiKeySet) {
-        TextButton(onClick = { Engine.clearGeminiKey() }) { Text("Delete key") }
+        TextButton(onClick = { Engine.clearGeminiKey() }) { Text(stringResource(R.string.delete_key)) }
       } else {
         var draft by remember { mutableStateOf("") }
         OutlinedTextField(
@@ -483,7 +473,7 @@ private fun AssistantSection(state: UiState, onGrantToolPermissions: (Array<Stri
             },
             enabled = draft.isNotBlank(),
         ) {
-          Text("Save key")
+          Text(stringResource(R.string.save_key))
         }
         Text(
             "The key is stored encrypted on this phone only and is sent only to Google.",
@@ -497,8 +487,8 @@ private fun AssistantSection(state: UiState, onGrantToolPermissions: (Array<Stri
 @Composable
 private fun InterpreterSettings(state: UiState) {
   SettingSwitch(
-      title = "Interpreter mode",
-      subtitle = "Two-way interpretation uses the phone microphone and speaker.",
+      title = stringResource(R.string.interpreter),
+      subtitle = stringResource(R.string.interpreter_sub),
       checked = state.interpreterEnabled,
       enabled = !state.running,
       onChange = Engine::setInterpreterEnabled,
@@ -588,9 +578,9 @@ private fun ChatGptSection(state: UiState, onSignIn: () -> Unit) {
           "Requests count against your plan limits. Usage per app: chatgpt.com/settings/usage",
           style = MaterialTheme.typography.bodySmall,
       )
-      TextButton(onClick = { Engine.signOut() }) { Text("Sign out") }
+      TextButton(onClick = { Engine.signOut() }) { Text(stringResource(R.string.sign_out)) }
     } else {
-      Button(onClick = onSignIn) { Text("Continue with ChatGPT") }
+      Button(onClick = onSignIn) { Text(stringResource(R.string.continue_chatgpt)) }
       if (state.loginInProgress) {
         Text(
             "Waiting for the sign-in in the browser. If the tab was closed, tap the button again.",
@@ -607,13 +597,13 @@ private fun ChatGptSection(state: UiState, onSignIn: () -> Unit) {
 
 @Composable
 private fun SettingsSection(state: UiState, onNotificationAccess: () -> Unit) {
-  Section("Settings") {
+  Section(stringResource(R.string.sec_settings)) {
     Text(
         "Change these while the conversation is stopped; they apply from the next start.",
         style = MaterialTheme.typography.bodySmall,
     )
     SettingSwitch(
-        title = "Standby (experimental)",
+        title = stringResource(R.string.standby),
         subtitle =
             "Start and stop from the glasses. In Meta AI, assign Tap and hold to Music. " +
                 "When the music app starts while the phone is locked or its screen is off, " +
@@ -626,7 +616,7 @@ private fun SettingsSection(state: UiState, onNotificationAccess: () -> Unit) {
         onChange = { Engine.setStandby(it) },
     )
     if (!state.mediaAccess) {
-      OutlinedButton(onClick = onNotificationAccess) { Text("Grant notification access") }
+      OutlinedButton(onClick = onNotificationAccess) { Text(stringResource(R.string.grant_notif)) }
       Text(
           "Android only lets an app see which music app is playing with this access. Tupo " +
               "Vision reads no notifications. If the switch there is greyed out, open " +
@@ -644,7 +634,7 @@ private fun SettingsSection(state: UiState, onNotificationAccess: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
     )
     SettingSwitch(
-        title = "Interrupt by voice",
+        title = stringResource(R.string.interrupt_voice),
         subtitle =
             "Live voice only. Turn off if the model cuts itself off: " +
                 "it then stops listening while it speaks.",
@@ -653,8 +643,8 @@ private fun SettingsSection(state: UiState, onNotificationAccess: () -> Unit) {
         onChange = { Engine.setBargeIn(it) },
     )
     SettingSwitch(
-        title = "Photo instead of video frame",
-        subtitle = "ChatGPT mode only. Sharper for small text, but slower.",
+        title = stringResource(R.string.photo_frame),
+        subtitle = stringResource(R.string.photo_frame_sub),
         checked = state.photoMode,
         enabled = !state.running,
         onChange = { Engine.setPhotoMode(it) },
@@ -662,7 +652,7 @@ private fun SettingsSection(state: UiState, onNotificationAccess: () -> Unit) {
     OutlinedTextField(
         value = state.language,
         onValueChange = { Engine.setLanguage(it.trim()) },
-        label = { Text("Speech language") },
+        label = { Text(stringResource(R.string.speech_language)) },
         supportingText = {
           Text("ChatGPT mode only: language tag for recognition and voice, e.g. en-US, ru-RU.")
         },
@@ -673,7 +663,7 @@ private fun SettingsSection(state: UiState, onNotificationAccess: () -> Unit) {
     OutlinedTextField(
         value = state.wakeWord,
         onValueChange = { Engine.setWakeWord(it) },
-        label = { Text("Wake word (optional)") },
+        label = { Text(stringResource(R.string.wake_word)) },
         supportingText = { Text("ChatGPT mode only: answer only phrases that contain this word.") },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
@@ -683,8 +673,8 @@ private fun SettingsSection(state: UiState, onNotificationAccess: () -> Unit) {
 
 @Composable
 private fun LogSection(state: UiState, onCopyLog: () -> Unit) {
-  Section("Log") {
-    TextButton(onClick = onCopyLog) { Text("Copy log") }
+  Section(stringResource(R.string.sec_log)) {
+    TextButton(onClick = onCopyLog) { Text(stringResource(R.string.copy_log)) }
     Text(
         state.log.takeLast(60).joinToString("\n"),
         fontFamily = FontFamily.Monospace,
