@@ -3,10 +3,10 @@
     <string name="app_name">Tupo Xvision</string>
     <string name="standby_service_label">Tupo Xvision standby</string>
     <string name="conversation_notification_title">Tupo Xvision is running</string>
-    <string name="sec_preview">1. Gemini Live app + video preview</string>
-    <string name="sec_conversation">2. Conversation (Gemini Live API / ChatGPT)</string>
-    <string name="sec_glasses">3. Glasses</string>
-    <string name="sec_assistant">4. Assistant</string>
+    <string name="sec_preview">Gemini Live app + video preview</string>
+    <string name="sec_conversation">Conversation (Gemini Live API / ChatGPT)</string>
+    <string name="sec_glasses">Glasses</string>
+    <string name="sec_assistant">Assistant</string>
     <string name="sec_settings">Advanced settings</string>
     <string name="sec_log">Log</string>
     <string name="preview_desc">No API key needed. Shows the glasses camera fullscreen on this phone. Then open Gemini Live yourself and tap + \u2192 Share screen with Live \u2192 Allow: Gemini will see what your glasses see. Keep the screen on and unlocked.</string>
@@ -49,10 +49,10 @@
     <string name="assistant_to_launch">Assistant to launch from preview mode</string>
     <string name="stop_video_big">Stop video</string>
     <string name="start_preview">Open video preview on launch</string>     <string name="start_preview_sub">Goes straight to the glasses video when the app opens.</string>     <string name="stop_on_leave">Stop streaming when Gemini Live closes</string>     <string name="stop_on_leave_sub">Watches for Gemini Live while previewing and stops the glasses camera a few seconds after Live closes, to save glasses battery.</string>     <string name="settings_title">Settings</string>     <string name="back">Back</string>     <string name="group_common">Common: glasses</string>     <string name="group_live_app">For the Gemini Live app</string>     <string name="group_live_app_note">Preview options (assistant to launch, auto-stop, start in preview) are on the main screen, section 1.</string>     <string name="group_api">For the Gemini API</string>     <string name="group_chatgpt">For ChatGPT</string>     <string name="finish_steps">Finish setup in Settings (gear, top right) first: permissions, linking the glasses, and your Gemini API key or ChatGPT sign-in.</string> <string name="capture_every">Capture every (seconds)</string><string name="capture_every_sub">How often a frame is taken for the preview and the model. Lower is smoother video; higher saves battery.</string><string name="fullscreen">Fullscreen</string><string name="reset_defaults">Reset to defaults</string><string name="export_config">Export configuration</string><string name="import_config">Import configuration</string><string name="import_hint">Paste the exported configuration here</string><string name="config_copied">Configuration copied to clipboard</string><string name="import_btn">Import</string><string name="view_config">View configuration</string><string name="copy_btn">Copy</string><string name="config_saved">Configuration saved in the app folder</string><string name="help">Help</string><string name="help_title">How Tupo Xvision works</string><string name="live_access_note">Needs notification access to detect Live closing: grant it in Advanced settings</string><string name="help_body">First step: open Settings (gear, top right), grant permissions and link your glasses through Meta AI. Developer Mode must be on in Meta AI.\n\nDeveloper Mode: in the Meta AI app, go to Settings, then App Info, tap App version five times, enable Developer Mode and confirm. Account verification may be required.\n\nMode 1 - Gemini Live app + video preview (no API key): glasses camera full screen on phone. Launch Gemini, start Live, tap + and Share screen with Live, then Allow. Gemini sees what your glasses see.\n\nMode 2 - Conversation (Gemini Live API / ChatGPT): hands-free in this app with a Gemini API key or ChatGPT plan from Settings.\n\nSettings groups: common glasses, Gemini Live app, Gemini API, ChatGPT, Advanced settings.</string>
-    <string name="sec_streaming">3. Streaming (experimental)</string>
+    <string name="sec_streaming">Streaming (experimental)</string>
     <string name="streaming_desc">MJPEG stream for OBS Studio: start the preview, start the stream, and in OBS add a Media Source with this URL (same Wi-Fi). YouTube/Twitch/Kick RTMP presets come next.</string>
     <string name="start_stream">Start stream</string>
     <string name="stop_stream">Stop stream</string>
     <string name="dev_tutorial">Developer Mode tutorial (video)</string>
     <string name="copy_stream_url">Copy</string>
-</resources>
+    <string name="sec_experimental">Experimental</string>     <string name="obs_help">OBS Studio: first open the URL above (with http://) in the PC browser. In OBS: Sources, +, Media Source, uncheck Local file, paste the URL in Input, leave Input format empty, check Restart playback when source becomes active. If black, try the same URL as a Browser Source. Video only, no audio: add a separate audio capture in OBS.</string> </resources>
