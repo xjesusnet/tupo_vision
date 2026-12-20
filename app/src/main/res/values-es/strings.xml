@@ -43,4 +43,7 @@
     <string name="photo_frame_sub">Solo modo ChatGPT. Más nítido para texto pequeño, pero más lento.</string>
     <string name="speech_language">Idioma de voz</string>
     <string name="wake_word">Palabra de activación (opcional)</string>
+    <string name="launch_assistant">Lanzar asistente</string>
+    <string name="assistant_to_launch">Asistente a lanzar desde modo preview</string>
+    <string name="stop_video_big">Parar vídeo</string>
 </resources>
