@@ -537,7 +537,14 @@ private fun StreamingSection(state: UiState) {
   var streaming by remember { mutableStateOf(StreamServer.running) }
   Section(stringResource(R.string.sec_streaming)) {
     Text(stringResource(R.string.streaming_desc), style = MaterialTheme.typography.bodySmall)
-    Text(StreamServer.url(), style = MaterialTheme.typography.bodyMedium)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Text(StreamServer.url(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+      val ctx = LocalContext.current
+      OutlinedButton(onClick = {
+        val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+        cm?.setPrimaryClip(android.content.ClipData.newPlainText("stream", StreamServer.url()))
+      }) { Text(stringResource(R.string.copy_stream_url)) }
+    }
     Button(
         onClick = {
           if (streaming) {
