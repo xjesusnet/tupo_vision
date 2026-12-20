@@ -242,7 +242,7 @@ private fun Screen(
           } else stringResource(R.string.no_auto_stop),
           color = Color.White,
           style = MaterialTheme.typography.bodyMedium,
-          modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
+          modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 56.dp),
       )
       val ctx = LocalContext.current
       Row(
@@ -279,7 +279,21 @@ private fun Screen(
               .padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
+    var showSettings by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+          if (showSettings) stringResource(R.string.settings_title)
+          else stringResource(R.string.app_name),
+          style = MaterialTheme.typography.headlineSmall,
+      )
+      TextButton(onClick = { showSettings = !showSettings }) {
+        Text(if (showSettings) stringResource(R.string.back) else "\u2699", style = MaterialTheme.typography.headlineSmall)
+      }
+    }
 
     val error = state.error
     if (error != null) {
@@ -291,12 +305,20 @@ private fun Screen(
       }
     }
 
-    ConversationSection(state, onStart, onPreview, onCameraChange)
-    GlassesSection(state, onGrantPermissions, onInstallMetaAi, onRegister, onUnregister)
-    AssistantSection(state, onGrantToolPermissions)
-    if (!state.liveMode) ChatGptSection(state, onSignIn)
-    SettingsSection(state, onNotificationAccess)
-    LogSection(state, onCopyLog)
+    if (!showSettings) {
+      ConversationSection(state, onStart, onPreview, onCameraChange)
+    } else {
+      Text(stringResource(R.string.group_common), style = MaterialTheme.typography.titleMedium)
+      GlassesSection(state, onGrantPermissions, onInstallMetaAi, onRegister, onUnregister)
+      Text(stringResource(R.string.group_live_app), style = MaterialTheme.typography.titleMedium)
+      Text(stringResource(R.string.group_live_app_note), style = MaterialTheme.typography.bodySmall)
+      Text(stringResource(R.string.group_api), style = MaterialTheme.typography.titleMedium)
+      AssistantSection(state, onGrantToolPermissions)
+      Text(stringResource(R.string.group_chatgpt), style = MaterialTheme.typography.titleMedium)
+      ChatGptSection(state, onSignIn)
+      SettingsSection(state, onNotificationAccess)
+      LogSection(state, onCopyLog)
+    }
   }
 }
 
@@ -365,8 +387,7 @@ private fun ConversationSection(
     )
     if (!ready && !state.running) {
       Text(
-          "Finish the steps below first: permissions, linking the glasses, and " +
-              if (state.liveMode) "a Gemini API key." else "ChatGPT sign-in.",
+          stringResource(R.string.finish_steps),
           style = MaterialTheme.typography.bodySmall,
       )
     }
