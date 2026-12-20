@@ -539,6 +539,25 @@ object Engine {
     update { it.copy(startInPreview = on) }
   }
 
+  @Volatile private var liveNotificationActive = false
+  @Volatile private var liveNotificationSeen = false
+
+  fun onLiveNotification(posted: Boolean) {
+    liveNotificationActive = posted
+    if (posted) {
+      liveNotificationSeen = true
+      log("Gemini Live notification seen")
+    } else {
+      log("Gemini Live notification removed")
+      if (liveNotificationSeen && _state.value.previewOnly && _state.value.running &&
+          _state.value.stopPreviewOnLeave) {
+        log("Gemini Live closed (notification): stopping capture")
+        stop()
+      }
+      liveNotificationSeen = false
+    }
+  }
+
   fun setCaptureIntervalSec(sec: Float) {
     prefs().edit().putFloat("capture_interval_sec", sec).apply()
     update { it.copy(captureIntervalSec = sec) }
@@ -583,9 +602,12 @@ object Engine {
         var goneChecks = 0
         while (_state.value.previewOnly && _state.value.running) {
           delay(2000)
+          val recordings = audio.activeRecordingConfigurations.size
           val liveNow =
-              audio.mode == 7 ||
-                  audio.mode == android.media.AudioManager.MODE_IN_COMMUNICATION
+              liveNotificationActive ||
+                  audio.mode == 7 ||
+                  audio.mode == android.media.AudioManager.MODE_IN_COMMUNICATION ||
+                  recordings >= 2
           if (liveNow) {
             if (!seenLive) log("Gemini Live detected; will stop streaming when it closes")
             seenLive = true

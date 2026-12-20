@@ -136,6 +136,8 @@ class MainActivity : ComponentActivity() {
       Engine.startPreview(::requestWearablesPermission)
     }
     enableEdgeToEdge()
+    androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+        .isAppearanceLightStatusBars = false
     setContent {
       val state by Engine.state.collectAsStateWithLifecycle()
       MaterialTheme(colorScheme = OverlapColors) {
@@ -285,16 +287,16 @@ private fun Screen(
               if (launch != null) ctx.startActivity(launch)
             },
             modifier = Modifier.weight(1f).height(56.dp),
-        ) { Text(stringResource(R.string.launch_assistant), maxLines = 1) }
+        ) { Text(stringResource(R.string.launch_assistant), maxLines = 1, fontSize = 13.sp) }
         OutlinedButton(
             onClick = { fullscreen = true },
             modifier = Modifier.weight(1f).height(56.dp),
-        ) { Text(stringResource(R.string.fullscreen), color = Color.White, maxLines = 1) }
+        ) { Text(stringResource(R.string.fullscreen), color = Color.White, maxLines = 1, fontSize = 13.sp) }
         Button(
             onClick = { Engine.stop() },
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
             modifier = Modifier.weight(1f).height(56.dp),
-        ) { Text(stringResource(R.string.stop_video_big), color = Color.White, maxLines = 1) }
+        ) { Text(stringResource(R.string.stop_video_big), color = Color.White, maxLines = 1, fontSize = 13.sp) }
       }
     }
     return
@@ -309,6 +311,7 @@ private fun Screen(
       verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
     var showSettings by remember { mutableStateOf(false) }
+    var showHelp by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -319,8 +322,17 @@ private fun Screen(
           else stringResource(R.string.app_name),
           style = MaterialTheme.typography.headlineSmall,
       )
-      TextButton(onClick = { showSettings = !showSettings }) {
-        Text(if (showSettings) stringResource(R.string.back) else "\u2699", style = MaterialTheme.typography.headlineSmall)
+      Row {
+        TextButton(onClick = { showHelp = true }) {
+          Text(stringResource(R.string.help), style = MaterialTheme.typography.titleMedium)
+        }
+        TextButton(onClick = { showSettings = !showSettings }) {
+          Text(
+              if (showSettings) stringResource(R.string.back)
+              else "\u2699 " + stringResource(R.string.settings_title),
+              style = MaterialTheme.typography.headlineSmall,
+          )
+        }
       }
     }
 
@@ -334,6 +346,22 @@ private fun Screen(
       }
     }
 
+    if (showHelp) {
+      androidx.compose.material3.AlertDialog(
+          onDismissRequest = { showHelp = false },
+          title = { Text(stringResource(R.string.help_title)) },
+          text = {
+            Text(
+                stringResource(R.string.help_body),
+                modifier = Modifier.fillMaxWidth().height(420.dp)
+                    .verticalScroll(rememberScrollState()),
+            )
+          },
+          confirmButton = {
+            Button(onClick = { showHelp = false }) { Text("OK") }
+          },
+      )
+    }
     if (!showSettings) {
       ConversationSection(state, onStart, onPreview, onCameraChange)
     } else {
@@ -375,11 +403,12 @@ private fun ConversationSection(
             else "${state.previewMinutes} min",
         style = MaterialTheme.typography.bodySmall,
     )
+    val minuteOptions = listOf(0, 1, 2, 3, 5, 10, 15, 30, 60)
     Slider(
-        value = state.previewMinutes.toFloat(),
-        onValueChange = { Engine.setPreviewMinutes(it.toInt()) },
-        valueRange = 0f..60f,
-        steps = 59,
+        value = minuteOptions.indexOf(state.previewMinutes).coerceAtLeast(0).toFloat(),
+        onValueChange = { Engine.setPreviewMinutes(minuteOptions[it.toInt()]) },
+        valueRange = 0f..(minuteOptions.size - 1).toFloat(),
+        steps = minuteOptions.size - 2,
         enabled = !state.running,
     )
     AssistantPicker(state)
@@ -729,19 +758,21 @@ private fun SettingsSection(state: UiState, onNotificationAccess: () -> Unit) {
             "%.2f s".format(state.captureIntervalSec),
         style = MaterialTheme.typography.bodySmall,
     )
+    val captureOptions = listOf(0.05f, 0.1f, 0.15f, 0.25f, 0.5f, 1f, 2f, 5f, 10f)
     Slider(
-        value = state.captureIntervalSec,
-        onValueChange = { Engine.setCaptureIntervalSec(it) },
-        valueRange = 0.05f..10f,
-        steps = 198,
+        value = captureOptions.indexOfFirst { it >= state.captureIntervalSec }
+            .coerceAtLeast(0).toFloat(),
+        onValueChange = { Engine.setCaptureIntervalSec(captureOptions[it.toInt()]) },
+        valueRange = 0f..(captureOptions.size - 1).toFloat(),
+        steps = captureOptions.size - 2,
     )
     Text(stringResource(R.string.capture_every_sub), style = MaterialTheme.typography.bodySmall)
     val ctx = LocalContext.current
     var showImport by remember { mutableStateOf(false) }
     var showConfig by remember { mutableStateOf(false) }
     var importText by remember { mutableStateOf("") }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      OutlinedButton(onClick = { Engine.resetDefaults() }) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      OutlinedButton(onClick = { Engine.resetDefaults() }, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.reset_defaults))
       }
       OutlinedButton(onClick = {

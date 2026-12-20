@@ -22,7 +22,35 @@ import android.service.notification.NotificationListenerService
  * Exists only so the user can grant this app "notification access", which Android requires before
  * an app may see other apps' media sessions. It reads no notifications.
  */
-class MediaWatchService : NotificationListenerService()
+class MediaWatchService : NotificationListenerService() {
+  override fun onNotificationPosted(sbn: android.service.notification.StatusBarNotification?) {
+    checkLive(sbn, posted = true)
+  }
+
+  override fun onNotificationRemoved(sbn: android.service.notification.StatusBarNotification?) {
+    checkLive(sbn, posted = false)
+  }
+
+  private fun checkLive(
+      sbn: android.service.notification.StatusBarNotification?,
+      posted: Boolean,
+  ) {
+    if (sbn == null) return
+    if (sbn.packageName != "com.google.android.googlequicksearchbox" &&
+        sbn.packageName != "com.google.android.apps.bard") return
+    val extras = sbn.notification.extras
+    val text =
+        listOf(
+                extras.getCharSequence(android.app.Notification.EXTRA_TITLE),
+                extras.getCharSequence(android.app.Notification.EXTRA_TEXT),
+            )
+            .joinToString(" ") { it?.toString().orEmpty() }
+    if (text.contains("Live", ignoreCase = true) ||
+        text.contains("Gemini", ignoreCase = true)) {
+      Engine.onLiveNotification(posted)
+    }
+  }
+}
 
 /**
  * Standby: start and stop the conversation from the glasses, phone in a pocket.
