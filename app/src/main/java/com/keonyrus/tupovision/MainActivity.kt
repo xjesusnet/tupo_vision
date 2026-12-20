@@ -360,10 +360,18 @@ private fun Screen(
           confirmButton = {
             Button(onClick = { showHelp = false }) { Text("OK") }
           },
+          dismissButton = {
+            val ctx = LocalContext.current
+            TextButton(onClick = {
+              ctx.startActivity(
+                  Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/shorts/v34u_DYSRBM")))
+            }) { Text(stringResource(R.string.dev_tutorial)) }
+          },
       )
     }
     if (!showSettings) {
       ConversationSection(state, onStart, onPreview, onCameraChange)
+      StreamingSection(state)
     } else {
       Text(stringResource(R.string.group_common), style = MaterialTheme.typography.titleMedium)
       GlassesSection(state, onGrantPermissions, onInstallMetaAi, onRegister, onUnregister)
@@ -520,6 +528,29 @@ private fun AssistantPicker(state: UiState) {
             },
         )
       }
+    }
+  }
+}
+
+@Composable
+private fun StreamingSection(state: UiState) {
+  var streaming by remember { mutableStateOf(StreamServer.running) }
+  Section(stringResource(R.string.sec_streaming)) {
+    Text(stringResource(R.string.streaming_desc), style = MaterialTheme.typography.bodySmall)
+    Text(StreamServer.url(), style = MaterialTheme.typography.bodyMedium)
+    Button(
+        onClick = {
+          if (streaming) {
+            StreamServer.stop()
+            streaming = false
+          } else {
+            StreamServer.start { Engine.state.value.frame }
+            streaming = true
+          }
+        },
+        modifier = Modifier.fillMaxWidth().height(56.dp),
+    ) {
+      Text(stringResource(if (streaming) R.string.stop_stream else R.string.start_stream))
     }
   }
 }
