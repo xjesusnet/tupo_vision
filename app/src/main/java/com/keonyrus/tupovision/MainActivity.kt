@@ -108,8 +108,24 @@ class MainActivity : ComponentActivity() {
         }
       }
 
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    handleAutostart(intent)
+  }
+
+  // GlassTap (or MacroDroid) can open us with autostart=preview or autostart=live
+  // to go straight into that mode from a glasses tap, no screen taps needed.
+  private fun handleAutostart(intent: Intent?) {
+    when (intent?.getStringExtra("autostart")) {
+      "preview" -> Engine.startPreview(::requestWearablesPermission)
+      "live" -> Engine.start(::requestWearablesPermission)
+    }
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    handleAutostart(intent)
     enableEdgeToEdge()
     setContent {
       val state by Engine.state.collectAsStateWithLifecycle()
