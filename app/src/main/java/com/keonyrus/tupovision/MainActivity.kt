@@ -120,11 +120,6 @@ class MainActivity : ComponentActivity() {
     when (intent?.getStringExtra("autostart")) {
       "preview" -> {
         Engine.startPreview(::requestWearablesPermission)
-        if (Engine.state.value.autoGemini) {
-          window.decorView.postDelayed({
-            runCatching { startActivity(Intent(Intent.ACTION_ASSIST)) }
-          }, 800)
-        }
       }
       "live" -> Engine.start(::requestWearablesPermission)
     }
@@ -146,14 +141,7 @@ class MainActivity : ComponentActivity() {
               onUnregister = { Engine.unregister(this) },
               onSignIn = { Engine.signIn(this) },
               onStart = { Engine.start(::requestWearablesPermission) },
-              onPreview = {
-                Engine.startPreview(::requestWearablesPermission)
-                if (Engine.state.value.autoGemini) {
-                  window.decorView.postDelayed({
-                    runCatching { startActivity(Intent(Intent.ACTION_ASSIST)) }
-                  }, 800)
-                }
-              },
+onPreview = { Engine.startPreview(::requestWearablesPermission) },
               onCameraChange = { Engine.setCameraEnabled(it, ::requestWearablesPermission) },
               onCopyLog = ::copyLog,
               onNotificationAccess = ::openNotificationAccess,
@@ -235,7 +223,7 @@ private fun Screen(
         )
       } else {
         Text(
-            "Esperando vídeo de las gafas… (${state.streamState})",
+            "Waiting for glasses video… (${state.streamState})",
             color = Color.White,
             modifier = Modifier.align(Alignment.Center),
         )
@@ -249,11 +237,11 @@ private fun Screen(
         Text(
             if (endsAt > 0) {
               val left = ((endsAt - System.currentTimeMillis()) / 1000).coerceAtLeast(0)
-              "Parada automática en %d:%02d".format(left / 60, left % 60)
-            } else "Sin parada automática",
+              "Auto-stop in %d:%02d".format(left / 60, left % 60)
+            } else "No auto-stop",
             color = Color.White,
         )
-        Button(onClick = { Engine.stop() }) { Text("Parar vídeo") }
+        Button(onClick = { Engine.stop() }) { Text("Stop video") }
       }
     }
     return
@@ -297,25 +285,25 @@ private fun ConversationSection(
 ) {
   val assistantReady = if (state.liveMode) state.geminiKeySet else state.signedIn
   val ready = assistantReady && state.registered && state.permissionsGranted
-  Section("Ver por las gafas") {
+  Section("1. Gemini Live app + video preview") {
+    Text(
+        "No API key needed. Shows the glasses camera fullscreen on this phone. " +
+            "Then open Gemini Live yourself and tap + \u2192 Share screen with Live " +
+            "\u2192 Allow: Gemini will see what your glasses see. " +
+            "Keep the screen on and unlocked.",
+        style = MaterialTheme.typography.bodySmall,
+    )
     Button(
         onClick = onPreview,
         enabled = !state.running && state.registered && state.permissionsGranted,
         modifier = Modifier.fillMaxWidth().height(64.dp),
     ) {
-      Text("Ver por las gafas con Gemini Live")
+      Text("Open video preview")
     }
-    Text(
-        "La opción sencilla, sin clave API: se abre el vídeo de las gafas a " +
-            "pantalla completa y Gemini aparece encima; toca + → Compartir " +
-            "pantalla con Live → Permitir, y Gemini verá lo que ven tus gafas. " +
-            "La pantalla debe quedarse encendida.",
-        style = MaterialTheme.typography.bodySmall,
-    )
-    Text("Parar la captura automáticamente tras:", style = MaterialTheme.typography.bodySmall)
+    Text("Stop capture automatically after:", style = MaterialTheme.typography.bodySmall)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       listOf(2, 5, 10, 20, 0).forEach { min ->
-        val label = if (min == 0) "Nunca" else "$min min"
+        val label = if (min == 0) "Never" else "$min min"
         if (state.previewMinutes == min) {
           Button(onClick = { Engine.setPreviewMinutes(min) }) { Text(label) }
         } else {
@@ -323,19 +311,19 @@ private fun ConversationSection(
         }
       }
     }
-    SettingSwitch(
-        title = "Abrir Gemini al empezar",
-        subtitle = "Gemini aparece sobre el vídeo para compartir pantalla en dos toques.",
-        checked = state.autoGemini,
-        enabled = !state.running,
-        onChange = { Engine.setAutoGemini(it) },
+  }
+  Section("2. Conversation (Gemini Live API / ChatGPT)") {
+    Text(
+        "Hands-free conversation in this app, using your Gemini API key or " +
+            "your ChatGPT plan. The assistant hears you and sees the glasses camera.",
+        style = MaterialTheme.typography.bodySmall,
     )
     OutlinedButton(
         onClick = { if (state.running) Engine.stop() else onStart() },
         enabled = state.running || ready,
         modifier = Modifier.fillMaxWidth().height(56.dp),
     ) {
-      Text(if (state.running) "Stop" else "Start conversation (API / ChatGPT)")
+      Text(if (state.running) "Stop conversation" else "Start conversation")
     }
     SettingSwitch(
         title = "Glasses camera",
@@ -399,7 +387,7 @@ private fun GlassesSection(
     onRegister: () -> Unit,
     onUnregister: () -> Unit,
 ) {
-  Section("1. Glasses") {
+  Section("3. Glasses") {
     StatusLine(state.permissionsGranted, "Permissions: Bluetooth and microphone")
     if (!state.permissionsGranted) {
       OutlinedButton(onClick = onGrantPermissions) { Text("Grant permissions") }
@@ -430,7 +418,7 @@ private fun GlassesSection(
 
 @Composable
 private fun AssistantSection(state: UiState, onGrantToolPermissions: (Array<String>) -> Unit) {
-  Section("2. Assistant") {
+  Section("4. Assistant") {
     SettingSwitch(
         title = "Live voice (Gemini Live)",
         subtitle =
