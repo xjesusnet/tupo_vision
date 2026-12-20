@@ -54,3 +54,7 @@
     <string name="dev_tutorial">Tutorial modo desarrollador (vídeo)</string>
     <string name="copy_stream_url">Copiar</string>
     <string name="sec_experimental">Experimental</string>    <string name="obs_help">OBS Studio: primero abre la URL de arriba (con http://) en el navegador del PC. En OBS: Fuentes, +, Fuente multimedia, desmarca Archivo local, pega la URL en Entrada, deja Formato de entrada vacío y marca Reiniciar reproducción cuando la fuente se active. Si sale en negro, prueba la misma URL como Fuente de navegador. Solo vídeo, sin audio: añade en OBS una captura de audio aparte.</string>    </resources>
+    <string name="sec_debug">Debug</string>
+    <string name="debug_mode">Modo debug</string>
+    <string name="debug_mode_sub">Mostrar registro detallado y botón de copiado</string>
+    <string name="copy_debug">Copiar todo el debug al portapapeles</string>
