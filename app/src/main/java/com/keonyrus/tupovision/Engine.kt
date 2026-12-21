@@ -50,7 +50,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 const val DEFAULT_MODEL = "gpt-6.1-sol"
 const val DEFAULT_GEMINI_MODEL = "gemini-3.8-live"
-val GEMINI_MODELS = listOf("gemini-2.5-flash-native-audio-preview-12-2025", DEFAULT_GEMINI_MODEL)
+val GEMINI_MODELS = listOf(DEFAULT_GEMINI_MODEL, "gemini-4-live", "gemini-3.8-live-extended-thinking", "gemini-2.5-flash-native-audio-preview-12-2025", "gemini-2.5-flash-native-audio-latest", "gemini-3.1-flash-live-preview")
 
 /** Shown until the account's own list is read from the API. */
 val FALLBACK_MODELS: List<String> = listOf("gpt-6.1-sol", "gpt-6-sol", "gpt-6-luna")
@@ -72,6 +72,8 @@ data class UiState(
     val interpreterSecondLanguage: String = "English",
     val cameraEnabled: Boolean = true,
     val geminiModel: String = DEFAULT_GEMINI_MODEL,
+    val geminiModels: List<String> = GEMINI_MODELS,
+    val recommendedGeminiModel: String = "gemini-4-live",
     val metaInstalled: Boolean = false,
     val permissionsGranted: Boolean = false,
     val registration: String = "—",
@@ -191,8 +193,8 @@ object Engine {
           wakeWord = prefs.getString("wake_word", "") ?: "",
           language = prefs.getString("language", null) ?: Locale.getDefault().toLanguageTag(),
           geminiKeySet = SecureStore.get(app, GEMINI_KEY) != null,
-          geminiModel = prefs.getString("gemini_model", null)
-              ?.takeIf { it in GEMINI_MODELS } ?: DEFAULT_GEMINI_MODEL,
+          geminiModel = prefs.getString("gemini_model", null) ?: DEFAULT_GEMINI_MODEL,
+          geminiModels = prefs.getString("gemini_models", null)?.split(",")?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() } ?: GEMINI_MODELS,
           interpreterFirstLanguage =
               prefs.getString("interpreter_first_language", null) ?: it.interpreterFirstLanguage,
           interpreterToMyLanguageOnly = prefs.getBoolean("interpreter_to_my_language_only", false),
@@ -213,6 +215,7 @@ object Engine {
       )
     }
     refreshEnvironment()
+    refreshGeminiModelsIfStale()
     if (_state.value.signedIn) refreshModels()
   }
 
@@ -412,7 +415,7 @@ object Engine {
 
   /** The key stays on this phone, encrypted; it is only ever sent to Google. */
   fun setGeminiModel(model: String) {
-    if (_state.value.running || model !in GEMINI_MODELS) return
+    if (_state.value.running) return
     prefs().edit().putString("gemini_model", model).apply()
     update { it.copy(geminiModel = model) }
   }
@@ -440,6 +443,39 @@ object Engine {
     if (_state.value.running) return
     prefs().edit().putBoolean("interpreter_phone_mic", enabled).apply()
     update { it.copy(interpreterPhoneMic = enabled) }
+  }
+
+  /** Weekly refresh of Live models from the Gemini API, so new models appear on their own. */
+  private fun refreshGeminiModelsIfStale() {
+    val prefs = prefs()
+    val last = prefs.getLong("gemini_models_at", 0L)
+    if (System.currentTimeMillis() - last < 7L * 24 * 3600 * 1000) return
+    val key = SecureStore.get(app, GEMINI_KEY) ?: return
+    scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+      runCatching {
+        val conn = java.net.URL(
+            "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=" + key)
+            .openConnection() as java.net.HttpURLConnection
+        conn.connectTimeout = 10000
+        conn.readTimeout = 10000
+        val body = conn.inputStream.bufferedReader().readText()
+        val models = org.json.JSONObject(body).optJSONArray("models") ?: return@runCatching
+        val found = mutableListOf<String>()
+        for (i in 0 until models.length()) {
+          val m = models.optJSONObject(i) ?: continue
+          val methods = m.optJSONArray("supportedGenerationMethods")?.toString() ?: ""
+          val name = m.optString("name").removePrefix("models/")
+          if ("bidiGenerateContent" in methods && "transcribe" !in name && "translate" !in name) found += name
+        }
+        if (found.isNotEmpty()) {
+          val sorted = found.distinct().sortedWith(compareByDescending<String> { it == "gemini-4-live" }.thenByDescending { it })
+          prefs.edit().putString("gemini_models", sorted.joinToString(","))
+              .putLong("gemini_models_at", System.currentTimeMillis()).apply()
+          update { it.copy(geminiModels = sorted, recommendedGeminiModel = sorted.first()) }
+          log("Gemini Live models refreshed: " + sorted.joinToString())
+        }
+      }.onFailure { log("Gemini models refresh failed: " + it.message) }
+    }
   }
 
   fun setGeminiKey(value: String) {

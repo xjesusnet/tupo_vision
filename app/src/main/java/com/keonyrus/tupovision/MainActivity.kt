@@ -692,9 +692,9 @@ stringResource(R.string.live_voice_sub),
           Text(stringResource(R.string.model_label) + ": ${state.geminiModel}")
         }
         DropdownMenu(expanded = expanded && !state.running, onDismissRequest = { expanded = false }) {
-          GEMINI_MODELS.forEach { model ->
+          state.geminiModels.forEach { model ->
             DropdownMenuItem(
-                text = { Text(model) },
+                text = { Text(if (model == state.recommendedGeminiModel) model + " \u2605 " + stringResource(R.string.recommended) else model) },
                 onClick = {
                   Engine.setGeminiModel(model)
                   expanded = false
