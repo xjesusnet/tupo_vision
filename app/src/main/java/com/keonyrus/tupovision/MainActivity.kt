@@ -1086,7 +1086,7 @@ private fun DebugSection(state: UiState, onCopyLog: () -> Unit) {
         },
     )
     if (debugOn) {
-      Button(onClick = onCopyLog, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+      Button(onClick = onCopyLog, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
         Text(stringResource(R.string.copy_debug))
       }
       LogSection(state, onCopyLog)
@@ -1098,12 +1098,14 @@ private fun DebugSection(state: UiState, onCopyLog: () -> Unit) {
 private fun LogSection(state: UiState, onCopyLog: () -> Unit) {
   Section(stringResource(R.string.sec_log)) {
     TextButton(onClick = onCopyLog) { Text(stringResource(R.string.copy_log)) }
-    Text(
-        state.log.takeLast(60).joinToString("\n"),
-        fontFamily = FontFamily.Monospace,
-        fontSize = 11.sp,
-        lineHeight = 15.sp,
-    )
+    androidx.compose.foundation.text.selection.SelectionContainer {
+      Text(
+          state.log.joinToString("\n"),
+          fontFamily = FontFamily.Monospace,
+          fontSize = 11.sp,
+          lineHeight = 15.sp,
+      )
+    }
   }
 }
 
