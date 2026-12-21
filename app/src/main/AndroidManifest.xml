@@ -24,6 +24,17 @@
         <!-- Meta AI, the companion app of the glasses -->
         <package android:name="com.facebook.stella" />
         <package android:name="com.google.android.apps.bard" />
+        <package android:name="com.spotify.music" />
+        <package android:name="com.amazon.mp3" />
+        <package android:name="com.google.android.apps.youtube.music" />
+        <package android:name="app.revanced.android.apps.youtube.music" />
+        <package android:name="com.apple.android.music" />
+        <package android:name="deezer.android.app" />
+        <package android:name="com.aspiro.tidal" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_MUSIC" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.ASSIST" />
         </intent>
