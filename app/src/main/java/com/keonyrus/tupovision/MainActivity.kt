@@ -13,6 +13,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -114,18 +116,31 @@ class MainActivity : ComponentActivity() {
 
   private var autoPreviewArmed = true
 
+  private fun startSelectedMode() {
+    when (Engine.state.value.startMode) {
+      "mode1" -> Engine.startPreview(::requestWearablesPermission)
+      "mode2" -> Engine.start(::requestWearablesPermission)
+      "mode3" -> {
+        Engine.startPreview(::requestWearablesPermission)
+        StreamServer.start { Engine.state.value.frame }
+      }
+    }
+  }
+
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
     if (intent.getStringExtra("autostart") != null) handleAutostart(intent)
-    else if (Engine.state.value.startInPreview && !Engine.state.value.running) {
-      Engine.startPreview(::requestWearablesPermission)
-    }
+    else if (!Engine.state.value.running) startSelectedMode()
   }
 
   override fun onStop() {
     super.onStop()
     if (!Engine.state.value.running) autoPreviewArmed = true
+    else if (Engine.state.value.stopPreviewOnLeave && !isChangingConfigurations) {
+      // General selector: leaving the app stops the glasses video stream.
+      // Gemini Live closing also stops it via the notification watcher.
+    }
   }
 
   // GlassTap (or MacroDroid) can open us with autostart=preview or autostart=live
@@ -142,9 +157,7 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     handleAutostart(intent)
-    if (intent?.getStringExtra("autostart") == null && Engine.state.value.startInPreview) {
-      Engine.startPreview(::requestWearablesPermission)
-    }
+    if (intent?.getStringExtra("autostart") == null) startSelectedMode()
     enableEdgeToEdge()
     androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
         .isAppearanceLightStatusBars = false
@@ -173,10 +186,10 @@ onPreview = { Engine.startPreview(::requestWearablesPermission) },
 
   override fun onResume() {
     super.onResume()
-    if (autoPreviewArmed && Engine.state.value.startInPreview && !Engine.state.value.running &&
+    if (autoPreviewArmed && !Engine.state.value.running &&
         intent?.getStringExtra("autostart") == null) {
       autoPreviewArmed = false
-      Engine.startPreview(::requestWearablesPermission)
+      startSelectedMode()
     }
     Engine.setVisibleActivity(this)
     Engine.refreshEnvironment()
@@ -349,22 +362,30 @@ private fun Screen(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-      Text(
-          if (showSettings) stringResource(R.string.settings_title)
-          else stringResource(R.string.app_name),
-          style = MaterialTheme.typography.headlineSmall,
-      )
-      Row {
-        TextButton(onClick = { showHelp = true }) {
-          Text(stringResource(R.string.help), style = MaterialTheme.typography.titleMedium)
-        }
-        TextButton(onClick = { showSettings = !showSettings }) {
-          Text(
-              if (showSettings) stringResource(R.string.back)
-              else "\u2699 " + stringResource(R.string.settings_title),
-              style = MaterialTheme.typography.headlineSmall,
-          )
-        }
+      Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+        Image(
+            painter = androidx.compose.ui.res.painterResource(R.drawable.ic_launcher_fg),
+            contentDescription = stringResource(R.string.app_name),
+            modifier = Modifier.size(44.dp),
+        )
+        Text(
+            if (showSettings) stringResource(R.string.settings_title)
+            else stringResource(R.string.app_name),
+            style = MaterialTheme.typography.headlineSmall,
+            maxLines = 1,
+            modifier = Modifier.padding(start = 8.dp),
+        )
+      }
+      TextButton(onClick = { showHelp = true }) {
+        Text("\u2753 " + stringResource(R.string.help), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+      }
+      TextButton(onClick = { showSettings = !showSettings }) {
+        Text(
+            if (showSettings) stringResource(R.string.back)
+            else "\u2699 " + stringResource(R.string.settings_title),
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+        )
       }
     }
 
@@ -383,11 +404,25 @@ private fun Screen(
           onDismissRequest = { showHelp = false },
           title = { Text(stringResource(R.string.help_title)) },
           text = {
-            Text(
-                stringResource(R.string.help_body),
-                modifier = Modifier.fillMaxWidth().height(420.dp)
+            Column(
+                modifier = Modifier.fillMaxWidth().height(460.dp)
                     .verticalScroll(rememberScrollState()),
-            )
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              Text(stringResource(R.string.help_body))
+              Button(onClick = { showHelp = false; showSettings = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.help_go_glasses))
+              }
+              OutlinedButton(onClick = { showHelp = false; onGrantPermissions() }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.help_go_permissions))
+              }
+              OutlinedButton(onClick = { showHelp = false; onNotificationAccess() }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.grant_notif))
+              }
+              OutlinedButton(onClick = { showHelp = false; showSettings = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.help_go_debug))
+              }
+            }
           },
           confirmButton = {
             Button(onClick = { showHelp = false }) { Text("OK") }
@@ -402,17 +437,42 @@ private fun Screen(
       )
     }
     if (!showSettings) {
+      Section(stringResource(R.string.start_mode_title)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          listOf(
+                  "none" to R.string.start_none,
+                  "mode1" to R.string.mode1_short,
+                  "mode2" to R.string.mode2_short,
+                  "mode3" to R.string.mode3_short,
+              )
+              .forEach { (mode, label) ->
+                FilterChip(
+                    selected = state.startMode == mode,
+                    onClick = { Engine.setStartMode(mode) },
+                    label = { Text(stringResource(label)) },
+                )
+              }
+        }
+        SettingSwitch(
+            title = stringResource(R.string.stop_on_leave),
+            subtitle = stringResource(R.string.stop_on_leave_sub),
+            checked = state.stopPreviewOnLeave,
+            enabled = true,
+            onChange = { Engine.setStopPreviewOnLeave(it) },
+        )
+      }
       ConversationSection(state, onStart, onPreview, onCameraChange)
+      Text(stringResource(R.string.group_api), style = MaterialTheme.typography.headlineSmall)
+      AssistantSection(state, onGrantToolPermissions)
+      Text(stringResource(R.string.group_chatgpt), style = MaterialTheme.typography.headlineSmall)
+      ChatGptSection(state, onSignIn)
       StreamingSection(state)
     } else {
       Text(stringResource(R.string.group_common), style = MaterialTheme.typography.headlineSmall)
       GlassesSection(state, onGrantPermissions, onInstallMetaAi, onRegister, onUnregister)
       Text(stringResource(R.string.group_live_app), style = MaterialTheme.typography.headlineSmall)
       Text(stringResource(R.string.group_live_app_note), style = MaterialTheme.typography.bodySmall)
-      Text(stringResource(R.string.group_api), style = MaterialTheme.typography.headlineSmall)
-      AssistantSection(state, onGrantToolPermissions)
-      Text(stringResource(R.string.group_chatgpt), style = MaterialTheme.typography.headlineSmall)
-      ChatGptSection(state, onSignIn)
+      StandbySection(state, onNotificationAccess)
       SettingsSection(state, onNotificationAccess)
       DebugSection(state, onCopyLog)
     }
@@ -452,20 +512,6 @@ private fun ConversationSection(
         enabled = !state.running,
     )
     AssistantPicker(state)
-    SettingSwitch(
-        title = stringResource(R.string.start_preview),
-        subtitle = stringResource(R.string.start_preview_sub),
-        checked = state.startInPreview,
-        enabled = !state.running,
-        onChange = { Engine.setStartInPreview(it) },
-    )
-    SettingSwitch(
-        title = stringResource(R.string.stop_on_leave),
-        subtitle = stringResource(R.string.stop_on_leave_sub),
-        checked = state.stopPreviewOnLeave,
-        enabled = true,
-        onChange = { Engine.setStopPreviewOnLeave(it) },
-    )
   }
   Section(stringResource(R.string.sec_conversation)) {
     Text(stringResource(R.string.conv_desc), style = MaterialTheme.typography.bodySmall)
@@ -604,25 +650,21 @@ private fun GlassesSection(
     onUnregister: () -> Unit,
 ) {
   Section(stringResource(R.string.sec_glasses)) {
-    StatusLine(state.permissionsGranted, "Permissions: Bluetooth and microphone")
+    StatusLine(state.permissionsGranted, stringResource(R.string.perm_bt_mic))
     if (!state.permissionsGranted) {
       OutlinedButton(onClick = onGrantPermissions) { Text(stringResource(R.string.grant_permissions)) }
     }
-    StatusLine(state.metaInstalled, "Meta AI app installed")
+    StatusLine(state.metaInstalled, stringResource(R.string.meta_installed))
     if (!state.metaInstalled) {
       OutlinedButton(onClick = onInstallMetaAi) { Text(stringResource(R.string.open_meta_play)) }
     }
     Text(
-        "Turn on Developer Mode in Meta AI first, with the glasses on and connected: " +
-            "Settings → App info, tap App version five times, switch Developer Mode on, " +
-            "Enable. On the same screen tap Install next to Device Access Toolkit if it is " +
-            "not installed. If Meta AI says “Error while opening link”, Developer Mode is " +
-            "off: switch it off and on again, restart Meta AI and link once more.",
+stringResource(R.string.dev_mode_instructions),
         style = MaterialTheme.typography.bodySmall,
     )
-    StatusLine(state.registered, "App linked to the glasses (${state.registration})")
+    StatusLine(state.registered, stringResource(R.string.app_linked) + " (${state.registration})")
     if (state.registered) {
-      StatusLine(state.hasActiveDevice, "Glasses connected (devices: ${state.deviceCount})")
+      StatusLine(state.hasActiveDevice, stringResource(R.string.glasses_connected) + " (${state.deviceCount})")
       TextButton(onClick = onUnregister) { Text(stringResource(R.string.unlink)) }
     } else {
       OutlinedButton(onClick = onRegister, enabled = state.permissionsGranted) {
@@ -638,8 +680,7 @@ private fun AssistantSection(state: UiState, onGrantToolPermissions: (Array<Stri
     SettingSwitch(
         title = stringResource(R.string.live_voice),
         subtitle =
-            "Talk with Gemini in real time. It sees what the glasses see when the camera is on. " +
-                "Needs a Gemini API key. Off: GPT on your ChatGPT plan.",
+stringResource(R.string.live_voice_sub),
         checked = state.liveMode,
         enabled = !state.running,
         onChange = { Engine.setLiveMode(it) },
@@ -648,7 +689,7 @@ private fun AssistantSection(state: UiState, onGrantToolPermissions: (Array<Stri
       var expanded by remember { mutableStateOf(false) }
       Box {
         OutlinedButton(onClick = { expanded = true }, enabled = !state.running) {
-          Text("Model: ${state.geminiModel}")
+          Text(stringResource(R.string.model_label) + ": ${state.geminiModel}")
         }
         DropdownMenu(expanded = expanded && !state.running, onDismissRequest = { expanded = false }) {
           GEMINI_MODELS.forEach { model ->
@@ -677,7 +718,7 @@ private fun AssistantSection(state: UiState, onGrantToolPermissions: (Array<Stri
             },
         ) { Text(stringResource(R.string.allow_location)) }
       }
-      StatusLine(state.geminiKeySet, "Gemini API key saved on this phone")
+      StatusLine(state.geminiKeySet, stringResource(R.string.gemini_key_saved))
       if (state.geminiKeySet) {
         TextButton(onClick = { Engine.clearGeminiKey() }) { Text(stringResource(R.string.delete_key)) }
       } else {
@@ -685,7 +726,7 @@ private fun AssistantSection(state: UiState, onGrantToolPermissions: (Array<Stri
         OutlinedTextField(
             value = draft,
             onValueChange = { draft = it },
-            label = { Text("Key from aistudio.google.com") },
+            label = { Text(stringResource(R.string.key_from)) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             // A password field keeps the key out of keyboard suggestions and learning.
@@ -783,11 +824,11 @@ private fun InterpreterLanguageMenu(
 @Composable
 private fun ChatGptSection(state: UiState, onSignIn: () -> Unit) {
   Section("ChatGPT") {
-    StatusLine(state.signedIn, "ChatGPT plan connected")
+    StatusLine(state.signedIn, stringResource(R.string.chatgpt_connected))
     if (state.signedIn) {
       var expanded by remember { mutableStateOf(false) }
       Box {
-        OutlinedButton(onClick = { expanded = true }) { Text("Model: ${state.model}") }
+        OutlinedButton(onClick = { expanded = true }) { Text(stringResource(R.string.model_label) + ": ${state.model}") }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
           state.models.forEach { id ->
             DropdownMenuItem(
@@ -814,7 +855,7 @@ private fun ChatGptSection(state: UiState, onSignIn: () -> Unit) {
         )
       }
       Text(
-          "Needs a Go, Plus or Pro plan. On the sign-in screen, allow the app to use your plan.",
+stringResource(R.string.chatgpt_plan_note),
           style = MaterialTheme.typography.bodySmall,
       )
     }
@@ -918,45 +959,13 @@ private fun SettingsSection(state: UiState, onNotificationAccess: () -> Unit) {
       )
     }
     Text(
-        "Change these while the conversation is stopped; they apply from the next start.",
+stringResource(R.string.change_stopped),
         style = MaterialTheme.typography.bodySmall,
-    )
-    SettingSwitch(
-        title = stringResource(R.string.standby),
-        subtitle =
-            "Start and stop from the glasses. In Meta AI, assign Tap and hold to Music. " +
-                "When the music app starts while the phone is locked or its screen is off, " +
-                "this app pauses it and toggles the conversation. Music you start with the " +
-                "phone in your hand, or that plays through a car or other headphones, is " +
-                "left alone. Switch on with the glasses on." +
-                if (state.standbyAudio.isNotEmpty()) "\nFollowing: ${state.standbyAudio}" else "",
-        checked = state.standby,
-        enabled = true,
-        onChange = { Engine.setStandby(it) },
-    )
-    if (!state.mediaAccess) {
-      OutlinedButton(onClick = onNotificationAccess) { Text(stringResource(R.string.grant_notif)) }
-      Text(
-          "Android only lets an app see which music app is playing with this access. Tupo " +
-              "Vision reads no notifications. If the switch there is greyed out, open " +
-              "Android Settings → Apps → Tupo Xvision → ⋮ → Allow restricted settings first.",
-          style = MaterialTheme.typography.bodySmall,
-      )
-    }
-    OutlinedTextField(
-        value = state.triggerPackage,
-        onValueChange = { Engine.setTriggerPackage(it.trim()) },
-        label = { Text("Standby music app (package)") },
-        supportingText = { Text("Spotify is com.spotify.music. Change with standby off.") },
-        singleLine = true,
-        enabled = !state.standby,
-        modifier = Modifier.fillMaxWidth(),
     )
     SettingSwitch(
         title = stringResource(R.string.interrupt_voice),
         subtitle =
-            "Live voice only. Turn off if the model cuts itself off: " +
-                "it then stops listening while it speaks.",
+stringResource(R.string.interrupt_sub),
         checked = state.bargeIn,
         enabled = !state.running,
         onChange = { Engine.setBargeIn(it) },
@@ -973,7 +982,7 @@ private fun SettingsSection(state: UiState, onNotificationAccess: () -> Unit) {
         onValueChange = { Engine.setLanguage(it.trim()) },
         label = { Text(stringResource(R.string.speech_language)) },
         supportingText = {
-          Text("ChatGPT mode only: language tag for recognition and voice, e.g. en-US, ru-RU.")
+          Text(stringResource(R.string.language_note))
         },
         singleLine = true,
         enabled = !state.running,
@@ -983,10 +992,76 @@ private fun SettingsSection(state: UiState, onNotificationAccess: () -> Unit) {
         value = state.wakeWord,
         onValueChange = { Engine.setWakeWord(it) },
         label = { Text(stringResource(R.string.wake_word)) },
-        supportingText = { Text("ChatGPT mode only: answer only phrases that contain this word.") },
+        supportingText = { Text(stringResource(R.string.wake_note)) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
+  }
+}
+
+
+@Composable
+private fun StandbySection(state: UiState, onNotificationAccess: () -> Unit) {
+  Section(stringResource(R.string.sec_standby)) {
+    SettingSwitch(
+        title = stringResource(R.string.standby),
+        subtitle =
+stringResource(R.string.standby_sub) +
+                if (state.standbyAudio.isNotEmpty()) "\nFollowing: ${state.standbyAudio}" else "",
+        checked = state.standby,
+        enabled = true,
+        onChange = { Engine.setStandby(it) },
+    )
+    if (!state.mediaAccess) {
+      OutlinedButton(onClick = onNotificationAccess) { Text(stringResource(R.string.grant_notif)) }
+      Text(
+stringResource(R.string.notif_access_note),
+          style = MaterialTheme.typography.bodySmall,
+      )
+    }
+    MusicAppPicker(state)
+  }
+}
+
+@Composable
+private fun MusicAppPicker(state: UiState) {
+  val ctx = LocalContext.current
+  val apps = remember {
+    val pm = ctx.packageManager
+    val found = linkedMapOf<String, String>()
+    val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC)
+    pm.queryIntentActivities(intent, 0).forEach {
+      found[it.activityInfo.packageName] = it.loadLabel(pm).toString()
+    }
+    listOf(
+            "com.spotify.music" to "Spotify",
+            "com.amazon.mp3" to "Amazon Music",
+            "com.google.android.apps.youtube.music" to "YouTube Music",
+            "app.revanced.android.apps.youtube.music" to "YT Music ReVanced",
+            "com.apple.android.music" to "Apple Music",
+            "deezer.android.app" to "Deezer",
+            "com.aspiro.tidal" to "Tidal",
+        )
+        .forEach { (pkg, name) ->
+          if (runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess) found.putIfAbsent(pkg, name)
+        }
+    found.entries.sortedBy { it.value.lowercase() }
+  }
+  var open by remember { mutableStateOf(false) }
+  val current = apps.firstOrNull { it.key == state.triggerPackage }?.value ?: state.triggerPackage
+  OutlinedButton(onClick = { open = true }, enabled = !state.standby, modifier = Modifier.fillMaxWidth()) {
+    Text(stringResource(R.string.standby_music_app) + ": " + current)
+  }
+  DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+    apps.forEach { (pkg, name) ->
+      DropdownMenuItem(
+          text = { Text(name) },
+          onClick = {
+            Engine.setTriggerPackage(pkg)
+            open = false
+          },
+      )
+    }
   }
 }
 

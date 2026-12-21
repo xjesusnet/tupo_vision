@@ -87,6 +87,7 @@ data class UiState(
     val autoGemini: Boolean = true,
     val assistantPkg: String = "com.google.android.apps.bard",
     val startInPreview: Boolean = false,
+    val startMode: String = "none",
     val stopPreviewOnLeave: Boolean = false,
     val captureIntervalSec: Float = 0.25f,
     val phase: Phase = Phase.IDLE,
@@ -203,6 +204,7 @@ object Engine {
           autoGemini = prefs.getBoolean("auto_gemini", true),
           assistantPkg = prefs.getString("assistant_pkg", null) ?: "com.google.android.apps.bard",
           startInPreview = prefs.getBoolean("start_in_preview", false),
+          startMode = prefs.getString("start_mode", if (prefs.getBoolean("start_in_preview", false)) "mode1" else "none") ?: "none",
           stopPreviewOnLeave = prefs.getBoolean("stop_preview_on_leave", false),
           captureIntervalSec = prefs.getFloat("capture_interval_sec", 0.25f),
           bargeIn = prefs.getBoolean("barge_in", true),
@@ -533,6 +535,11 @@ object Engine {
   fun setPreviewMinutes(minutes: Int) {
     prefs().edit().putInt("preview_minutes", minutes).apply()
     update { it.copy(previewMinutes = minutes) }
+  }
+
+  fun setStartMode(mode: String) {
+    prefs().edit().putString("start_mode", mode).apply()
+    update { it.copy(startMode = mode, startInPreview = mode == "mode1") }
   }
 
   fun setStartInPreview(on: Boolean) {
